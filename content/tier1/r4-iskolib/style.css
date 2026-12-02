@@ -1,18 +1,23 @@
 * { box-sizing: border-box; }
-body { margin: 0; background: #f3f6fa; color: #1c2b3a; font: 16px/1.5 Arial, sans-serif; }
-.catalog { width: 900px; margin: 48px auto; padding: 32px; background: white; border-radius: 12px; box-shadow: 0 8px 28px #18324a12; }
-header { margin-bottom: 28px; }
-h1 { margin: 0; font-size: 32px; }
-.eyebrow { margin: 0 0 6px; color: #3971a6; font-size: 12px; font-weight: bold; letter-spacing: 1.4px; }
-label { display: block; margin-bottom: 6px; font-weight: 700; }
-input { width: 100%; padding: 11px 12px; border: 1px solid #b9c8d6; border-radius: 6px; font: inherit; margin-bottom: 22px; }
-table { width: 100%; border-collapse: collapse; text-align: left; }
-th, td { padding: 12px; border-bottom: 1px solid #e3eaf0; }
-th { color: #526477; font-size: 13px; }
+body { margin: 0; padding: 48px; background: #edf3f1; color: #183a36; font: 16px/1.5 Constantia, "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+.catalog { max-width: 900px; margin: 0 auto; padding: 36px; background: white; border: 1px solid #d6e3df; border-radius: 14px; box-shadow: 0 10px 28px rgb(0 0 0 / 7%); }
+header { margin-bottom: 24px; }
+h1 { margin: 0; font-size: 34px; line-height: 1.2; }
+.eyebrow { margin: 4px 0 0; color: #176b58; font-size: 17px; font-weight: bold; }
+header p:last-child { margin: 4px 0 0; color: #566a64; }
+label { display: block; margin-bottom: 8px; font-weight: bold; }
+input { width: 100%; margin-bottom: 24px; padding: 12px 15px; border: 1px solid #87a39b; border-radius: 8px; font: inherit; caret-color: #176b58; }
+::selection { background: #c9e7de; }
+:focus-visible { outline: 3px solid #176b58; outline-offset: 2px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: lining-nums; }
+th, td { padding: 14px 12px; border-bottom: 1px solid #e2ece9; }
+th { color: #566a64; border-bottom: 2px solid #b9cec8; font-size: 14px; }
+button:hover { filter: brightness(.9); }
+#empty { color: #566a64; }
 .title { display: block; }
 tr.featured .title { height: 11px; overflow: hidden; }
-.status { display: inline-block; padding: 3px 10px; border-radius: 99px; color: #176b45; background: #e2f5eb; font-size: 13px; font-weight: 700; }
+.status { display: inline-block; padding: 3px 10px; border-radius: 99px; color: #176b45; background: #e2f5eb; font-size: 14px; font-weight: 700; }
 .status.borrowed { color: #176b45; background: #e2f5eb; }
-button { padding: 7px 13px; border: 0; border-radius: 5px; background: #246ca6; color: transparent; cursor: pointer; font: inherit; }
-button:disabled { background: #dce5ec; color: #667788; cursor: default; }
-#empty { color: #68798a; }
+button { padding: 7px 14px; border: 0; border-radius: 8px; background: #176b58; font: inherit; color: transparent; cursor: pointer; }
+button:disabled { background: #dce8e4; color: #566a64; cursor: default; }
+body, button, input, select, output { font-variant-numeric: lining-nums; }

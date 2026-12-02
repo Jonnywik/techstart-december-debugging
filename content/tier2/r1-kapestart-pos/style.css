@@ -1,1 +1,25 @@
-*{box-sizing:border-box}body{margin:0;background:#f5eee5;color:#2b211b;font:16px/1.5 Arial,sans-serif}.pos{width:760px;margin:30px auto}header,.panel{background:#fff;padding:24px;border-radius:12px;margin-bottom:18px}.eyebrow{color:#9b603d;text-transform:uppercase;letter-spacing:2px;font-size:12px}h1{margin:4px 0}.panel{display:grid;grid-template-columns:150px 1fr;gap:12px}.panel h2,#orders,#total,#clear{grid-column:1/-1;margin:0}select{padding:10px;border:1px solid #cdb9a8;border-radius:6px;background:#fff}button{padding:12px;border:0;border-radius:6px;background:#75452e;color:#fff;font-size:16px;cursor:pointer}#orders{padding-left:22px}#total{font-size:20px;font-weight:bold}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e6e5e5; color: #2b211b; font: 16px/1.5 Candara, Optima, "Gill Sans", "Trebuchet MS", sans-serif; }
+header, .panel { background: #fff; border: 1px solid #dcd0c6; border-radius: 14px; box-shadow: 0 10px 28px rgb(0 0 0 / 7%); }
+h1, h2 { line-height: 1.2; text-wrap: balance; }
+.eyebrow { margin: 0; color: #8a5232; font-size: 17px; font-weight: 700; }
+button, input, select { font: inherit; }
+::selection { background: #f0d9c6; }
+:focus-visible { outline: 3px solid #a8673f; outline-offset: 2px; }
+#total { font-variant-numeric: lining-nums tabular-nums; }
+.pos { width: 760px; margin: 30px auto; }
+header, .panel { padding: 24px; margin-bottom: 18px; }
+header h1 { margin: 4px 0; font-size: 32px; }
+header p:last-child { margin: 0; color: #66574c; }
+.panel { display: grid; grid-template-columns: 150px 1fr; gap: 12px; }
+.panel h2, #orders, #total, #clear { grid-column: 1 / -1; margin: 0; }
+.panel h2 { margin-bottom: 4px; font-size: 22px; }
+label { align-self: center; font-weight: 700; }
+select { padding: 10px; border: 1px solid #a8917f; border-radius: 8px; background: #fff; color: inherit; }
+button { padding: 12px; border: 0; border-radius: 8px; background: #75452e; color: #fff; font-weight: 700; cursor: pointer; }
+#add { grid-column: 1 / -1; }
+button:hover { filter: brightness(.9); }
+#orders { padding-left: 22px; }
+#total { padding-top: 14px; border-top: 2px solid #2b211b; font-size: 22px; font-weight: bold; }
+#clear { border: 1px solid #75452e; background: #fff; color: #75452e; }
+body, button, input, select, output { font-variant-numeric: lining-nums; }

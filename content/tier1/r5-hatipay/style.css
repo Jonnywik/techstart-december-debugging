@@ -1,1 +1,31 @@
-*{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#183b35;font:16px Arial,sans-serif}.app{max-width:900px;margin:36px auto;padding:0 24px}.header{position:relative;margin-bottom:24px}.header h1{font-size:34px;margin:0 0 8px}.live{position:absolute;left:0;top:4px;background:#d9f4e9;color:#087d57;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:bold}.header p{color:#6d817c;margin:0}.calculator{background:white;border-radius:18px;padding:24px;box-shadow:0 8px 28px #183b3510;display:grid;gap:16px;max-width:580px}.calculator label{display:grid;gap:8px;font-weight:600}.calculator label span{display:flex;align-items:center;gap:8px}.calculator input[type=number]{padding:12px;border:1px solid #d6e1dd;border-radius:9px;font:inherit;width:100%}.tips{display:flex;gap:10px}.tips button{flex:1;padding:12px;border:1px solid #b8cdc5;background:white;border-radius:9px;color:#315b50;font-weight:bold}.tips button.active{background:#16845f;color:#16845f}.fee{display:flex!important;align-items:center;grid-template-columns:auto 1fr}.result{background:#eff8f4;border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center}.result small{color:#607870}.result strong{font-size:24px}h2{font-size:20px;margin:28px 0 14px}.shares{display:grid;grid-template-columns:repeat(6, 150px);gap:12px}.share{background:white;padding:16px;border-radius:12px}.share span{display:block;color:#71847f;font-size:13px;margin-bottom:8px}.share strong{font-size:18px}
+*{box-sizing:border-box}
+body{margin:0;background:#edf4f1;color:#183b35;font:16px/1.4 Corbel,"Lucida Grande","Lucida Sans","Segoe UI",sans-serif}
+h1{color:#126b4d;font-size:34px;line-height:1.2}
+button,input{font:inherit}
+::selection{background:#c4eadb}
+input{accent-color:#16845f;caret-color:#16845f}
+:focus-visible{outline:3px solid #16845f;outline-offset:2px}
+button:hover{filter:brightness(.93)}
+.app{max-width:900px;margin:36px auto;padding:0 24px}
+.header{position:relative;margin-bottom:24px}
+.header h1{margin:0 0 8px}
+.live{position:absolute;left:0;top:4px;background:#d9f4e9;color:#06684a;border-radius:20px;padding:5px 10px;font-size:13px;font-weight:bold}
+.header p{color:#4d675f;margin:0}
+.calculator{background:white;border:1px solid #d3e2dc;border-radius:16px;padding:24px;box-shadow:0 10px 28px rgb(0 0 0 / 7%);display:grid;gap:16px;max-width:580px}
+.calculator label{display:grid;gap:8px;font-weight:700}
+.calculator label span{display:flex;align-items:center;gap:8px}
+.calculator input[type=number]{padding:12px;border:1px solid #85a79a;border-radius:8px;width:100%}
+.tip-label{font-weight:700;margin-bottom:-8px}
+.tips{display:flex;gap:10px}
+.tips button{flex:1;padding:12px;border:1px solid #85a79a;background:white;border-radius:8px;color:#183b35;font-weight:bold;cursor:pointer}
+.tips button.active{background:#16845f;color:#16845f}
+.fee{display:flex!important;align-items:center;grid-template-columns:auto 1fr}
+.result{background:#eaf5f0;border-radius:10px;padding:16px;display:flex;justify-content:space-between;align-items:center}
+.result small{color:#4d675f;font-size:15px}
+.result strong{font-size:28px;font-variant-numeric:lining-nums tabular-nums}
+h2{font-size:21px;margin:28px 0 14px}
+.shares{display:grid;grid-template-columns:repeat(6, 150px);gap:12px}
+.share{background:white;border:1px solid #d3e2dc;padding:16px;border-radius:12px}
+.share span{display:block;color:#4d675f;font-size:14px;margin-bottom:8px}
+.share strong{font-size:18px;font-variant-numeric:lining-nums tabular-nums}
+body, button, input, select, output { font-variant-numeric: lining-nums; }

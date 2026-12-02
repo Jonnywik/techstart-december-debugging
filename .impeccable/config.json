@@ -1,0 +1,28 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "content/tier1/r1-kapestart-pos/index.html",
+          "content/tier1/r1-kapestart-pos/style.css"
+        ],
+        "createdAt": "2026-12-02T16:01:56.215Z",
+        "reason": "planted Tier 1 workshop bug: t1-r1-b1"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "content/tier1/r3-eventpass/index.html",
+          "content/tier1/r3-eventpass/style.css"
+        ],
+        "createdAt": "2026-12-02T16:01:56.656Z",
+        "reason": "planted Tier 1 workshop bug: t1-r3-b3"
+      }
+    ]
+  }
+}

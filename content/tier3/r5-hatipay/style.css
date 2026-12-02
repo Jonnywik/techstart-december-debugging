@@ -1,13 +1,20 @@
-* { box-sizing: border-box; }
-body { margin: 0; padding: 48px 16px; background: #f4f7f5; color: #18352d; font: 16px/1.5 Arial, sans-serif; }
-.card { max-width: 520px; margin: 0 auto; padding: 32px; background: white; border-radius: 16px; box-shadow: 0 8px 28px #18352d1f; }
-h1 { margin: 0; color: #16845f; font-size: 32px; }
-.intro { margin: 4px 0 20px; color: #4d6a61; }
-label, .label { display: block; margin: 16px 0 6px; font-weight: 700; font-size: 14px; }
-input { width: 100%; padding: 10px 12px; border: 1px solid #a9c2b8; border-radius: 8px; font: inherit; }
-.tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.tips button, .reset { padding: 10px; border: 1px solid #a9c2b8; border-radius: 8px; background: white; color: #18352d; font: inherit; font-weight: 700; cursor: pointer; }
-.tips button.active { background: #16845f; border-color: #16845f; color: white; }
-.result { display: flex; justify-content: space-between; align-items: center; margin: 22px 0 16px; padding: 16px; border-radius: 10px; background: #edf6f2; }
-.result strong { font-size: 28px; }
-.reset { width: 100%; }
+*{box-sizing:border-box}
+body{margin:0;background:#edf4f1;color:#183b35;font:16px/1.4 Corbel,"Lucida Grande","Lucida Sans","Segoe UI",sans-serif}
+h1{color:#126b4d;font-size:34px;line-height:1.2}
+button,input{font:inherit}
+::selection{background:#c4eadb}
+input{accent-color:#16845f;caret-color:#16845f}
+:focus-visible{outline:3px solid #16845f;outline-offset:2px}
+button:hover{filter:brightness(.93)}
+.card{margin:48px auto;max-width:560px;padding:32px;background:white;border:1px solid #d3e2dc;border-radius:16px;box-shadow:0 10px 28px rgb(0 0 0 / 7%)}
+h1{margin:0}
+.intro{margin:4px 0 20px;color:#4d675f}
+label,.label{display:block;margin:16px 0 6px;font-weight:700}
+input{width:100%;padding:10px 12px;border:1px solid #85a79a;border-radius:8px}
+.tips{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tips button,.reset{padding:11px;border:1px solid #85a79a;border-radius:8px;background:white;color:#183b35;font-weight:700;cursor:pointer}
+.tips button.active{background:#16845f;border-color:#16845f;color:white}
+.result{display:flex;justify-content:space-between;align-items:center;margin:22px 0 16px;padding:16px;border-radius:10px;background:#eaf5f0}
+.result strong{font-size:28px;font-variant-numeric:lining-nums tabular-nums}
+.reset{width:100%}
+body, button, input, select, output { font-variant-numeric: lining-nums; }

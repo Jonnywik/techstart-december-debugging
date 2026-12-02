@@ -1,0 +1,24 @@
+{
+  "name": "debug-detectives-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/server/main.ts --dev",
+    "build": "vite build",
+    "start": "node src/server/main.ts",
+    "pilot": "node src/server/main.ts --pilot",
+    "test": "node --test tests/server*.test.ts tests/client*.test.ts"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.2.0"
+  }
+}

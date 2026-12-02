@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { createApp } from '../src/server/app.ts';
+
+test('pilot accepts immutable snapshots and grades latest independently', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pilot-'));
+  const dbPath = join(dir, 'pilot.sqlite');
+  let now = new Date('2026-12-19T07:09:59.000Z');
+  const jobs: { files: any; resolve: (n: number) => void; reject: (e: Error) => void }[] = [];
+  const pilot = { title: 'Case', brief: 'Brief', starter: { html: 'starter', css: '', js: '' }, opensAt: new Date('2026-12-19T07:10:00.000Z'), locksAt: new Date('2026-12-19T08:05:00.000Z'), clock: () => now, grade: (files: any) => new Promise<number>((resolve, reject) => jobs.push({ files, resolve, reject })) };
+  const app = createApp({ dbPath, hostSecret: 'secret', pilot });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
+  const call = async (path: string, body?: unknown, cookie?: string) => {
+    const response = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { ...(body === undefined ? {} : { 'content-type': 'application/json', origin: base }), ...(cookie ? { cookie } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    return { status: response.status, data: await response.json() as any, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+  };
+  const tick = () => new Promise(resolve => setImmediate(resolve));
+  try {
+    const db = new DatabaseSync(dbPath);
+    db.prepare('INSERT INTO teams (id, code, label, tier, draft, started) VALUES (?, ?, ?, ?, ?, 1)').run('other', 'OTHER', 'Other', 2, 'private');
+    db.prepare('UPDATE teams SET started = 1 WHERE id = ?').run('demo'); db.close();
+    const a = await call('/api/join', { code: 'TECHSTART-DEMO', name: 'A', email: 'a@example.com' });
+    const b = await call('/api/join', { code: 'OTHER', name: 'B', email: 'b@example.com' });
+    const host = await call('/api/host/login', { secret: 'secret' });
+    const files = { html: 'first', css: '', js: '' };
+    const submit = { requestId: 'one', roundId: 'r1', report: { cause: 'c', fix: 'f', prevention: 'p' }, files };
+    assert.equal((await call('/api/submit', submit, a.cookie)).status, 409);
+    now = new Date('2026-12-19T07:13:30.000Z');
+    assert.equal((await call('/api/draft', { expectedVersion: 0, files }, a.cookie)).status, 200);
+    const first = await call('/api/submit', submit, a.cookie);
+    assert.equal(first.data.status, 'pending'); assert.equal(first.data.submittedAt, now.toISOString());
+    assert.equal((await call('/api/submit', submit, a.cookie)).data.id, first.data.id);
+    now = new Date('2026-12-19T07:14:00.000Z');
+    const second = await call('/api/submit', { ...submit, requestId: 'two', files: { ...files, html: 'second' } }, a.cookie);
+    await tick(); assert.equal(jobs.length, 2); assert.equal(jobs[0].files.html, 'first');
+    jobs[1].resolve(5); await tick();
+    let state = (await call('/api/state', undefined, a.cookie)).data;
+    assert.equal(state.latestSubmission.id, second.data.id); assert.equal(state.latestSubmission.status, 'graded');
+    assert.equal(state.latestSubmission.score, 8.857143); assert.deepEqual(state.draft.files, files);
+    jobs[0].resolve(2); await tick();
+    assert.equal((await call('/api/state', undefined, a.cookie)).data.latestSubmission.id, second.data.id);
+    const stored = new DatabaseSync(dbPath);
+    const oldGrade = stored.prepare('SELECT status, score FROM pilot_grades WHERE submission_id = ?').get(first.data.id);
+    assert.equal(oldGrade?.status, 'graded'); assert.equal(oldGrade?.score, 3.6); stored.close();
+    assert.equal((await call('/api/submit', { ...submit, requestId: 'bad', files: { html: 'x' } }, a.cookie)).status, 400);
+    assert.equal((await call('/api/state', undefined, a.cookie)).data.latestSubmission.id, second.data.id);
+    const third = await call('/api/submit', { ...submit, requestId: 'three' }, a.cookie); await tick(); jobs[2].reject(new Error('failure')); await tick();
+    assert.equal((await call('/api/state', undefined, a.cookie)).data.latestSubmission.status, 'failed');
+    assert.equal((await call('/api/host/retry', { submissionId: third.data.id }, a.cookie)).status, 401);
+    assert.equal((await call('/api/host/retry', { submissionId: third.data.id }, host.cookie)).status, 200); await tick(); jobs[3].resolve(5); await tick();
+    state = (await call('/api/state', undefined, a.cookie)).data;
+    assert.equal(state.latestSubmission.submittedAt, third.data.submittedAt); assert.equal(state.latestSubmission.status, 'graded');
+    assert.equal((await call('/api/state', undefined, b.cookie)).data.latestSubmission, null);
+    assert.equal(JSON.stringify((await call('/api/state', undefined, b.cookie)).data).includes(third.data.id), false);
+    assert.equal((await call('/api/host', undefined, host.cookie)).data.teams.find((t: any) => t.id === 'demo').latestSubmission.id, third.data.id);
+    now = pilot.locksAt; assert.equal((await call('/api/submit', { ...submit, requestId: 'late' }, a.cookie)).status, 409);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); app.close(); rmSync(dir, { recursive: true, force: true }); }
+});

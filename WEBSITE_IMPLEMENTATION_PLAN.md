@@ -2,6 +2,8 @@
 
 Use this plan to build, test, or rehearse the December 19 workshop. The organizer approved the event rules on December 2. All implementation checkboxes start open. Inspect the checkout before selecting a task, then record the change, the verification result, and anything the next agent needs.
 
+The [phased build plan](docs/superpowers/plans/2026-12-02-debug-detectives-luna.md) defines the initial TechSTART design, subagent assignments, and phase gates.
+
 **First playable milestone.** On a staging URL, two browsers join the same team, pass driver control, submit a real Tier 2 Round 1 fix with a Case Report, and see the server-scored result on the host dashboard. Implement that path before expanding to the other fourteen variants.
 
 **Starting point.** This repository started with a README and an icon. The separate core repository is a reference for its editor, sandbox, lobby, and facilitator views. Its 45-minute timer, five-seat teams, private editors, and 1,000-point rubric differ from the event rules. [Reviewed core revision](https://github.com/jn-kye/debug-detectives-core/tree/aea0396d8f0d4db52bc96abcf3fce29c2375c8c3)

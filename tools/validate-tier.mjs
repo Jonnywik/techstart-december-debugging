@@ -21,16 +21,24 @@ for (let i = 0; i < rounds.length; i++) {
   try { round = JSON.parse(files['round.json']); } catch { check('round.json is invalid JSON'); }
   try { key = JSON.parse(keyText); } catch { check('key.json is invalid JSON'); }
   if (round && key) {
-    const mode = tier === 1 && i < 3 ? 'identify' : tier === 1 ? 'guided' : null;
+    const mode = tier === 1 ? (i < 3 ? 'identify' : 'guided') : 'code', code = mode === 'code';
     if (round.id !== `t${tier}-r${i+1}` || round.tier !== tier || round.round !== i+1) check('round id/tier/round mismatch');
     if (round.bugCount !== counts[i]) check(`bugCount must be ${counts[i]}`);
-    if (mode && round.mode !== mode) check(`mode must be ${mode}`);
-    const bugs = key.bugs ?? [], targets = round.targets ?? [], targetIds = new Set(targets.map(x => x.id));
+    if (round.mode !== mode) check(`mode must be ${mode}`);
+    const bugs = key.bugs ?? [], targets = code ? [] : round.targets ?? [], targetIds = new Set(targets.map(x => x.id));
+    if (code && (round.targets || round.symptoms)) check('code rounds omit targets and symptoms');
     if (bugs.length !== round.bugCount) check('key.bugs length differs from bugCount');
     if (new Set(bugs.map(b => b.id)).size !== bugs.length) check('bug ids are not unique');
-    if (targets.length < 2 * round.bugCount) check('targets count is less than twice bugCount');
+    if (!code && targets.length < 2 * round.bugCount) check('targets count is less than twice bugCount');
     const pairs = new Set();
     for (const b of bugs) {
+      if (code) {
+        if (b.targetId !== null || b.symptom !== null) check(`${b.id}: code bugs need targetId and symptom null`);
+        if (typeof b.check !== 'string' || !b.check.trim()) check(`${b.id}: check must be a non-empty string`);
+        else try { new Function(`return (async () => {${b.check}\n})`); } catch (e) { check(`${b.id}: check has a syntax error: ${e.message}`); }
+        if (b.clue !== null) check(`${b.id}: clue must be null`);
+        continue;
+      }
       if (!targetIds.has(b.targetId)) check(`${b.id}: targetId does not exist`);
       const pair = `${b.targetId}\0${b.symptom}`; if (pairs.has(pair)) check(`${b.id}: duplicate targetId/symptom`); pairs.add(pair);
       if (!(round.symptoms ?? []).includes(b.symptom)) check(`${b.id}: symptom missing from round.symptoms`);
@@ -55,7 +63,7 @@ for (let i = 0; i < rounds.length; i++) {
     if (/https?:\/\//i.test(files['index.html'])) check('index.html contains network URL');
     for (const f of ['index.html', 'style.css', 'script.js']) if (/fetch\(|\b(?:BUG|TODO|FIXME)\b/.test(files[f])) check(`${f} contains forbidden marker`);
     for (const b of bugs) {
-      const texts = [b.expected, b.actual, b.fix?.replace?.length > 12 && !files[b.fix.file]?.includes(b.fix.replace) ? b.fix.replace : null, ...(Array.isArray(b.clue) ? b.clue : [])].filter(x => typeof x === 'string' && x.length);
+      const texts = [b.expected, b.actual, b.fix?.replace?.length > 12 && !files[b.fix.file]?.includes(b.fix.replace) ? b.fix.replace : null, ...(Array.isArray(b.clue) ? b.clue : []), b.check?.length > 12 ? b.check : null].filter(x => typeof x === 'string' && x.length);
       if (Object.values(files).some(f => texts.some(x => f.includes(x)))) check(`${b.id}: private text leaks into public files`);
     }
   }

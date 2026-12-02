@@ -67,4 +67,15 @@ Round folders for every tier: `r1-kapestart-pos`, `r2-techstart-todo`, `r3-event
 - `bugs` appear in the order of the round's list in `HANDS_ON_PLAN.md`, and the count equals `bugCount`.
 - `targetId` names a target in `round.json`. Two bugs in one round never share the same `targetId` and `symptom` pair.
 - `fix.find` occurs exactly once in `fix.file`. Applying every fix in the round yields a working app with no planted bugs left.
-- `clue` is `null` in `identify` rounds. In `guided` rounds it is a list of three to five short steps that walk a beginner from the symptom to the one-line fix, in the style "Open the CSS pane → press Ctrl+F and search for `.status` → find the rule that sets `color` → change it to …". The website reveals a clue only after the team identifies that bug's symptom.
+- `clue` is `null` in `identify` and `code` rounds. In `guided` rounds it is a list of three to five short steps that walk a beginner from the symptom to the one-line fix, in the style "Open the CSS pane → press Ctrl+F and search for `.status` → find the rule that sets `color` → change it to …". The website reveals a clue only after the team identifies that bug's symptom.
+
+## Coding rounds (Tiers 2 and 3)
+
+Every Tier 2 and Tier 3 round uses `"mode": "code"`. Teams edit the starter files and submit a code snapshot, and the grader runs one behavior check per bug.
+
+- `round.json` omits `targets` and `symptoms`. The `brief` describes how the app should behave so a team can find bugs by using it.
+- Each bug in `key.json` has `targetId: null`, `symptom: null`, `clue: null`, and a `check` string.
+- `check` is the body of an async function that the grader runs inside the loaded app page, in a fresh page for each bug. It may read the DOM, set input values, dispatch events (`click`, `input`, `change`, `submit`, `keydown`), and `await new Promise(r => setTimeout(r, 50))`. It returns `true` when the bug's intended behavior works and `false` otherwise. It must not throw; wrap risky steps in `try`/`catch` and return `false`.
+- A check tests behavior, not source text, so any correct fix passes, not only `fix.replace`.
+- On the starter, every check returns `false`. With only one bug's fix applied, that bug's check returns `true` and every other check still returns `false`. With all fixes applied, every check returns `true`.
+- A planted bug never throws during page load or stops the rest of the script. An error may appear only when the broken feature is used. Tier 3 starters throw no errors at all.

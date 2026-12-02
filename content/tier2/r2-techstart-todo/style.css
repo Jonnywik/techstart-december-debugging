@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #f1f5f9; color: #172033; font: 16px Arial, sans-serif; }
+.app { width: 620px; margin: 64px auto; padding: 32px; background: white; border-radius: 14px; box-shadow: 0 8px 28px #15223b18; }
+h1 { margin: 0 0 24px; color: #174ea6; }
+label { display: block; margin-bottom: 8px; font-weight: 700; }
+.entry { display: flex; gap: 8px; }
+input[type="text"] { flex: 1; min-width: 0; padding: 12px; border: 1px solid #bbc6d6; border-radius: 6px; font-size: 16px; }
+button { padding: 10px 16px; border: 0; border-radius: 6px; background: #1769c2; color: white; cursor: pointer; }
+.filters { display: flex; gap: 8px; margin: 24px 0 12px; }
+.filters button { background: #e8edf5; color: #26364d; }
+.filters button.active { background: #174ea6; color: white; }
+#task-list { list-style: none; padding: 0; margin: 0; }
+.task { display: flex; align-items: center; gap: 10px; padding: 12px 4px; border-bottom: 1px solid #e4e9f0; }
+.task-title { overflow-wrap: anywhere; }
+.task-title.completed { text-decoration: line-through; color: #748096; }
+#task-count { color: #56647a; }

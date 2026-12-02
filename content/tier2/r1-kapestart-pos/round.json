@@ -1,0 +1,9 @@
+{
+  "id": "t2-r1",
+  "tier": 2,
+  "round": 1,
+  "app": "KapeSTART POS",
+  "mode": "code",
+  "bugCount": 5,
+  "brief": "Build an order by choosing a drink, size, and quantity, then choose Add to Order. Nothing should be added until a drink is chosen. Each order row shows the drink, size, and line price, and the running total updates; Clear removes all rows and resets the total."
+}

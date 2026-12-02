@@ -1,0 +1,9 @@
+{
+  "id": "t2-r4",
+  "tier": 2,
+  "round": 4,
+  "app": "IskoLib",
+  "mode": "code",
+  "bugCount": 3,
+  "brief": "Search the IskoLib catalog by book title or author; the table should update as you type. Each row shows the title, author, and status, and borrowing an available book should mark it Borrowed and refresh the catalog."
+}

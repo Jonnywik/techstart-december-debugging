@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EventPass | Book tickets</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="booking-card">
+    <header><p class="eyebrow">LIVE MUSIC &#183; ONE NIGHT ONLY</p><h1>EventPass</h1><p class="intro">Make it a night to remember. Pick your tickets and book your spot.</p></header>
+    <form id="booking-form">
+      <label for="ticket-type">Ticket type</label>
+      <select id="ticket-type" name="ticket-type"><option value="general">General admission &#8212; &#8369;1,200</option><option value="vip">VIP pass &#8212; &#8369;2,500</option><option value="student">Student ticket &#8212; &#8369;800</option></select>
+      <label for="quantity">Tickets</label>
+      <div class="stepper"><button id="decrease" type="button" aria-label="Decrease quantity">&#8722;</button><output id="quantity">1</output><button id="increase" type="button" aria-label="Increase quantity">+</button></div>
+      <label for="promo">Promo code</label>
+      <div class="promo-row"><input id="promo" name="promo" type="text" placeholder="Enter code"><button id="apply-promo" type="button">Apply</button></div>
+      <p id="promo-message" class="helper">Use <strong>NIGHT10</strong> for 10% off.</p>
+      <div class="total"><span>Order total</span><strong id="total">&#8369;1,200.00</strong></div>
+      <label for="customer-name">Name</label><input id="customer-name" name="name" required placeholder="Your name">
+      <label for="customer-email">Email</label><input id="customer-email" name="email" type="email" required placeholder="you@example.com">
+      <button id="book" class="book" type="submit">Book tickets <span aria-hidden="true">&#8594;</span></button>
+    </form>
+    <section id="confirmation" class="confirmation" aria-live="polite"><span class="check">&#10003;</span><h2>You're on the list!</h2><p>Your EventPass booking is confirmed. Check your email for the details.</p></section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

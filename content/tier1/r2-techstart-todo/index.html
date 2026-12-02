@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TechSTART To-Do</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <h1>TechSTART To-Do</h1>
+    <form id="task-form">
+      <label for="task-input">New task</label>
+      <input id="task-input" type="text" placeholder="What needs doing?">
+      <button type="submit">Add</button>
+    </form>
+    <nav class="filters" aria-label="Filter tasks">
+      <button type="button" data-filter="all" class="active">All</button>
+      <button type="button" data-filter="active">Active</button>
+      <button type="button" data-filter="completed">Completed</button>
+    </nav>
+    <ul id="task-list"></ul>
+    <p id="task-count"></p>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

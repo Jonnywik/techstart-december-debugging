@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KapeSTART POS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="pos">
+<header><p class="eyebrow">KapeSTART Coffee</p><h1 id="order-heading">Build your order</h1><p>Fresh coffee, made for your day.</p></header>
+<section class="panel">
+<h2>New order</h2>
+<form id="order-form">
+<label for="item">Drink</label><select id="item"><option value="120">Kapeng Barako</option><option value="140">Cafe Latte</option><option value="150">Iced Mocha</option></select>
+<label for="size">Size</label><select id="size"><option value="0">Regular</option><option value="30">Large + &#8369;30</option></select>
+<label for="quantity">Quantity</label><select id="quantity"><option>1</option><option>2</option><option>3</option></select>
+<button id="place-order" type="submit">Place Order</button>
+</form>
+</section>
+<section class="panel">
+<h2>Order list</h2><ul id="orders"><li class="empty">Your order will appear here.</li></ul>
+<p id="total">Total: &#8369;0</p>
+</section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>

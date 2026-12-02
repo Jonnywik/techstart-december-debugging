@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HatiPay</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header"><h1>HatiPay</h1><span class="live">LIVE</span><p>Split the bill, keep it simple.</p></header>
+    <section class="calculator" aria-label="Bill calculator">
+      <label>Bill amount <span><span>₱</span><input id="bill" type="number" value="2400" min="0"></span></label>
+      <label>Number of people <input id="people" type="number" value="6" min="1"></label>
+      <div class="tip-label">Tip</div><div class="tips"><button data-tip="10">10%</button><button class="active" data-tip="15">15%</button><button data-tip="20">20%</button></div>
+      <label class="fee"><input id="fee" type="checkbox"> Add 5% service fee</label>
+      <div class="result"><small>Each person pays</small><strong id="per-person">₱460.00</strong></div>
+    </section>
+    <section><h2>Everyone's share</h2><div id="shares" class="shares"></div></section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

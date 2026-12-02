@@ -1,0 +1,18 @@
+{
+  "id": "t1-r4",
+  "tier": 1,
+  "round": 4,
+  "app": "IskoLib",
+  "mode": "guided",
+  "bugCount": 3,
+  "brief": "Use the IskoLib catalog to find books by title or author and check whether they are available. Borrow an available book from its row.",
+  "targets": [
+    { "id": "book-list", "label": "Book list", "selector": "#book-list" },
+    { "id": "book-status", "label": "Book status", "selector": "#book-list" },
+    { "id": "borrow-action", "label": "Borrow action", "selector": "#book-list button" },
+    { "id": "search-box", "label": "Search box", "selector": "#search" },
+    { "id": "catalog-heading", "label": "Catalog heading", "selector": "h1" },
+    { "id": "empty-message", "label": "Empty search message", "selector": "#empty" }
+  ],
+  "symptoms": ["text-size", "overlap", "too-narrow", "invisible-text", "hidden-element", "missing-style", "wrong-color", "overflow", "clipped", "faint-text", "collapsed-layout"]
+}

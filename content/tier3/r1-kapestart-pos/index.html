@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KapeSTART POS</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="pos">
+    <header><p class="eyebrow">KapeSTART</p><h1>Point of Sale</h1><p>Build a fresh order, one cup at a time.</p></header>
+    <section class="panel builder" aria-labelledby="build-title">
+      <h2 id="build-title">New drink</h2>
+      <label>Drink<select id="drink"><option value="">Choose a drink</option><option value="Americano">Americano - &#8369;100</option><option value="Latte">Latte - &#8369;130</option><option value="Mocha">Mocha - &#8369;150</option></select></label>
+      <label>Size<select id="size"><option value="Regular">Regular</option><option value="Large">Large (+&#8369;25)</option></select></label>
+      <label>Quantity<input id="quantity" type="number" min="1" value="1"></label>
+      <button id="add" type="button">Add to Order</button>
+    </section>
+    <section class="panel receipt" aria-labelledby="order-title">
+      <div class="receipt-head"><div><p class="eyebrow">Your order</p><h2 id="order-title">Order list</h2></div><span class="cup">&#9749;</span></div>
+      <ul id="items" aria-live="polite"></ul>
+      <div class="total"><span>Running total</span><strong id="total">&#8369;0</strong></div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

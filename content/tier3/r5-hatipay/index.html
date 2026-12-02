@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HatiPay | Split the bill</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <h1>HatiPay</h1>
+    <p class="intro">Split the bill fairly, tip included.</p>
+    <label for="bill">Bill amount (&#8369;)</label>
+    <input id="bill" type="number" min="0" value="2400">
+    <label for="extra">Extra charges, such as delivery (&#8369;)</label>
+    <input id="extra" type="number" min="0" placeholder="0">
+    <label for="people">Number of people</label>
+    <input id="people" type="number" min="1" value="6">
+    <p class="label">Tip</p>
+    <div class="tips"><button type="button" data-tip="10">10%</button><button type="button" data-tip="15">15%</button><button type="button" data-tip="20">20%</button></div>
+    <div class="result"><span>Each person pays</span><strong id="result">&#8369;400.00</strong></div>
+    <button id="reset" type="button" class="reset">Reset</button>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

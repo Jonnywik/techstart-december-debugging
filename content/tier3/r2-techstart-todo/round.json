@@ -1,0 +1,9 @@
+{
+  "id": "t3-r2",
+  "tier": 3,
+  "round": 2,
+  "app": "TechSTART To-Do",
+  "mode": "code",
+  "bugCount": 4,
+  "brief": "Add tasks with the Add button (blank titles are ignored), tick a task to complete it and untick it to reopen it, and switch between All, Active, and Completed. The counter always shows how many tasks are still not completed, across the whole list."
+}

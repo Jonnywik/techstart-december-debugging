@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EventPass | Book tickets</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="booking-card">
+    <header>
+      <p class="eyebrow">Live music &#183; one night only</p>
+      <h1>EventPass</h1>
+      <p class="intro">Pick your tickets and book your spot. Up to 4 tickets per booking.</p>
+    </header>
+    <label for="ticket-type">Ticket type</label>
+    <select id="ticket-type"><option value="general">General admission - &#8369;1,200</option><option value="vip">VIP pass - &#8369;2,500</option></select>
+    <p class="label" id="quantity-label">Tickets</p>
+    <div class="stepper" role="group" aria-labelledby="quantity-label">
+      <button id="decrease" type="button" aria-label="Fewer tickets">-</button>
+      <output id="quantity">1</output>
+      <button id="increase" type="button" aria-label="More tickets">+</button>
+    </div>
+    <label for="promo">Promo code</label>
+    <div class="promo-row"><input id="promo" type="text" placeholder="Enter code"><button id="apply-promo" type="button">Apply</button></div>
+    <p id="promo-message" class="helper">Have a code? It applies to the whole order.</p>
+    <div class="total"><span>Order total</span><strong id="total">&#8369;1200.00</strong></div>
+    <button id="book" class="book" type="button">Book tickets</button>
+    <p id="confirmation" class="confirmation" hidden>You're on the list! Check your email for the details.</p>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

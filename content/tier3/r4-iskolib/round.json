@@ -1,0 +1,9 @@
+{
+  "id": "t3-r4",
+  "tier": 3,
+  "round": 4,
+  "app": "IskoLib",
+  "mode": "code",
+  "bugCount": 3,
+  "brief": "Search the IskoLib catalog by book title or author; the table should update as you type, ignoring letter case and surrounding spaces. Each row shows its title, author, status, and an action for the student. The student starts with two borrowed books and may hold at most three; returning a borrowed book should always be possible."
+}

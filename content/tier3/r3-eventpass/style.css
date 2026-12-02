@@ -1,0 +1,20 @@
+* { box-sizing: border-box; }
+body { margin: 0; display: grid; place-items: center; background: #f2f5fa; color: #182338; font: 16px Arial, sans-serif; padding: 28px; }
+.booking-card { width: 480px; padding: 32px; border-radius: 18px; background: white; box-shadow: 0 12px 40px #18233818; }
+.eyebrow { color: #bd6a39; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; margin: 0 0 9px; }
+h1 { color: #2055a5; margin: 0 0 7px; font-size: 32px; }
+.intro { margin: 0 0 20px; color: #536178; line-height: 1.5; }
+label, .label { display: block; margin: 15px 0 7px; font-size: 14px; font-weight: 700; }
+select, input { width: 100%; padding: 11px; border: 1px solid #aab5c5; border-radius: 7px; font: inherit; background: white; color: #182338; }
+.stepper { display: flex; align-items: center; gap: 12px; }
+.stepper button, .stepper output { height: 40px; min-width: 48px; display: grid; place-items: center; border: 1px solid #c6cfda; border-radius: 7px; font: inherit; }
+.stepper button { background: #f4f7fb; cursor: pointer; }
+.stepper output { min-width: 64px; font-weight: 700; }
+.promo-row { display: flex; gap: 9px; }
+.promo-row button { padding: 0 17px; border: 1px solid #2055a5; border-radius: 7px; background: white; color: #2055a5; font-weight: 700; cursor: pointer; }
+.helper { margin: 7px 0 0; color: #65738a; font-size: 13px; }
+.total { margin: 20px 0; padding: 16px 0; border-top: 1px solid #e5eaf1; border-bottom: 1px solid #e5eaf1; display: flex; align-items: center; justify-content: space-between; color: #536178; }
+.total strong { color: #182338; font-size: 22px; }
+.book { width: 100%; padding: 13px; border: 0; border-radius: 8px; background: #2055a5; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.book span { float: right; }
+.confirmation { margin: 16px 0 0; padding: 14px; border-radius: 9px; background: #e8f6ed; color: #176233; text-align: center; }

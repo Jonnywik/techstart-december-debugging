@@ -10,7 +10,7 @@ const browser = await chromium.launch({ headless: true, chromiumSandbox: true })
 let correct = 0;
 try {
   for (const check of checks) {
-    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block' });
+    const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
     try {
       await page.route('**/*', route => {
         const url = route.request().url();

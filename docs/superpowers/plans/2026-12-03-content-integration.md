@@ -119,3 +119,17 @@ test('checks never read page globals (grader runs them in an isolated world)', {
 - [ ] **Step 3:** On staging, run `EVENT_R1_OPENS_AT=<now+2min UTC> DEBUG_DB_PATH=private/runtime/rehearsal.sqlite npm run event`. Expected: the server boots, and the host page lists 3 tiers × 5 rounds.
 - [ ] **Step 4:** Run `node tools/rehearse-event.mjs`. Then, from two browsers, submit each tier's R1 reference fix and confirm the host dashboard shows 5/5. Record the evidence source (local, two browsers, or Azure staging), as the website plan's handoff rules require.
 - [ ] **Step 5:** During the December 10–11 dry run, open the Tier 1 R4 and R5 previews on a Mac or Chromebook. Confirm the clipped title and the LIVE overlap are visible there, and record the result.
+
+## Status (2026-12-03)
+
+Evidence comes from local runs on Windows with Docker Desktop 29.10.1. None of it comes from Azure staging or a session with participants.
+
+| Task | Result |
+| --- | --- |
+| 1. Real grader on 15 packs | Done. `TRUSTED_RUNNER_TEST=1 node --test tests/server-runner.test.ts tests/server-guided-runner.test.ts`: pass 7, fail 0, skipped 0, exit 0. |
+| 2. Grader parity | Done in `3c744e1` (`reducedMotion: 'reduce'` in `worker.mjs`). Step 3 was not needed: no font flips in the Linux container. |
+| 3. Content gate | Done in `f312b38`. `node --test tests/server-content.test.ts`: pass 5, fail 0, skipped 0. `npm test`: fail 0 (4 Docker-gated skips). |
+| 4. Tier 1 targets in the preview | Measured at 1024x576 outside the app. The tallest page is 998px; no target starts below 1152px. Nine targets need one scroll at the largest frame. Per Step 2, the preview CSS is unchanged. At the 352px floor, the To-Do counter (top 784) and the EventPass Book button (top 751) need two scrolls. |
+| 5. Merge, keys, rehearse | Local part done. `node tools/rehearse-event.mjs --smoke`: exit 0, errors 0, failed 0, missing 0, duplicate 0, persistence verified, but `provisionalPass: false`, because the `export` stage p95 is 2006ms against the 1000ms provisional target. `npm run event` booted all 15 packs on a spare port and served HTTP 200. Still open: Step 1 (PR to `master` after the website session commits), Step 2 (keys to staging; no staging exists yet), Step 3 on Azure, and Step 5 (Mac/Chromebook font check at the December 10–11 dry run). |
+
+Next agent: the `export` p95 (grading 6 submissions through the serial Docker queue) is the only failing rehearsal number. Decide with Tech-Ed whether 1000ms applies to grade export, or whether the runner needs parallel workers, before the 250-session rehearsal.

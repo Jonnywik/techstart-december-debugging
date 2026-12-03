@@ -1,0 +1,20 @@
+{
+  "id": "t1-r3",
+  "tier": 1,
+  "round": 3,
+  "app": "EventPass",
+  "mode": "identify",
+  "bugCount": 4,
+  "brief": "Use EventPass to choose a ticket type, set the number of tickets, and apply a promo code. Book your tickets when the order is ready and check the on-screen confirmation.",
+  "targets": [
+    { "id": "ticket-type", "label": "Ticket type", "selector": "#ticket-type" },
+    { "id": "quantity", "label": "Quantity stepper", "selector": ".stepper" },
+    { "id": "promo-message", "label": "Promo code helper", "selector": "#promo-message" },
+    { "id": "confirmation", "label": "Booking confirmation", "selector": "#confirmation" },
+    { "id": "total", "label": "Order total", "selector": ".total" },
+    { "id": "book", "label": "Book button", "selector": "#book" },
+    { "id": "booking-heading", "label": "Page heading", "selector": "h1" },
+    { "id": "promo-input", "label": "Promo code field", "selector": "#promo" }
+  ],
+  "symptoms": ["text-size", "overlap", "too-narrow", "invisible-text", "hidden-element", "missing-style", "wrong-color", "overflow", "clipped", "faint-text", "collapsed-layout"]
+}

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TechSTART To-Do</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="hero"><h1>TechSTART To-Do</h1><svg class="desk" viewBox="0 0 250 160" aria-hidden="true" focusable="false"><ellipse cx="126" cy="150" rx="116" ry="8" fill="#23348f"/><g transform="rotate(5 120 82)"><rect x="76" y="14" width="92" height="132" rx="10" fill="#c98b52"/><rect x="83" y="24" width="78" height="115" rx="4" fill="#fdfdff"/><rect x="101" y="7" width="42" height="21" rx="6" fill="#c9d2ea"/><circle cx="122" cy="9" r="5" fill="#c9d2ea"/><g fill="#fff" stroke="#18324b" stroke-width="2.5"><rect x="92" y="42" width="17" height="17" rx="4"/><rect x="92" y="72" width="17" height="17" rx="4"/><rect x="92" y="102" width="17" height="17" rx="4"/></g><g stroke="#8f9ce6" stroke-width="5" stroke-linecap="round"><path d="M118 47h33M118 56h22M118 77h33M118 86h18M118 107h33M118 116h26"/></g><g fill="none" stroke="#14936a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path class="draw" d="M95 50l6 6 12-15"/><path class="draw d2" d="M95 80l6 6 12-15"/><path class="draw d3" d="M95 110l6 6 12-15"/></g></g><g transform="translate(40 54) rotate(-10)"><g class="float"><path d="M-27-27h54v40l-14 14h-40z" fill="#ffdd55"/><path d="M27 13L13 27V13z" fill="#e9b92a"/><path d="M-15-10h30M-15 1h30M-15 12h15" stroke="#18324b" stroke-width="4" stroke-linecap="round"/></g></g><g transform="translate(208 100) rotate(11)"><g class="float late"><path d="M-27-27h54v40l-14 14h-40z" fill="#ff9d85"/><path d="M27 13L13 27V13z" fill="#e5745c"/><path d="M-13 0l9 9 18-20" fill="none" stroke="#18324b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g><g transform="translate(34 124) rotate(-14)"><path d="M-26-6h42v12h-42z" fill="#ffc93c"/><path d="M16-6l15 6-15 6z" fill="#f6d7b0"/><path d="M26-2l5 2-5 2z" fill="#18324b"/><path d="M-34-6h8v12h-8z" fill="#ff8f7a"/></g><path d="M206 22l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#ffdd55"/><circle cx="60" cy="16" r="5" fill="#ff9d85"/><circle cx="234" cy="62" r="4" fill="#fff"/></svg></header>
+    <form id="task-form">
+      <label for="task-input">New task</label>
+      <input id="task-input" type="text" placeholder="What needs doing?">
+      <button type="submit">Add</button>
+    </form>
+    <nav class="filters" aria-label="Filter tasks">
+      <button type="button" data-filter="all" class="active">All</button>
+      <button type="button" data-filter="active">Active</button>
+      <button type="button" data-filter="completed">Completed</button>
+    </nav>
+    <ul id="task-list"></ul>
+    <p id="task-count"></p>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

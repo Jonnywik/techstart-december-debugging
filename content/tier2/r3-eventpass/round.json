@@ -1,0 +1,9 @@
+{
+  "id": "t2-r3",
+  "tier": 2,
+  "round": 3,
+  "app": "EventPass",
+  "mode": "code",
+  "bugCount": 4,
+  "brief": "Choose a ticket type and quantity to see the live order total. Apply code NIGHT10 for 10% off, then enter your name and email and book your tickets to see the confirmation."
+}

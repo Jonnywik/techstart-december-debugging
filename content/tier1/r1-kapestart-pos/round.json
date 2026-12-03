@@ -1,0 +1,23 @@
+{
+  "id": "t1-r1",
+  "tier": 1,
+  "round": 1,
+  "app": "KapeSTART POS",
+  "mode": "identify",
+  "bugCount": 5,
+  "brief": "Build a coffee order by choosing a drink, size, and quantity. Review the order list and running total, then place the order.",
+  "targets": [
+    { "id": "order-heading", "label": "Order heading", "selector": "#order-heading" },
+    { "id": "order-fields", "label": "Order fields", "selector": "#order-form" },
+    { "id": "drink-select", "label": "Drink selector", "selector": "#item" },
+    { "id": "place-button", "label": "Place Order button", "selector": "#place-order" },
+    { "id": "order-total", "label": "Order total", "selector": "#total" },
+    { "id": "order-list", "label": "Order list", "selector": "#orders" },
+    { "id": "brand", "label": "Coffee shop name", "selector": ".eyebrow" },
+    { "id": "description", "label": "Shop description", "selector": "header p:last-child" },
+    { "id": "new-order-title", "label": "New order title", "selector": ".panel h2" },
+    { "id": "size-select", "label": "Size selector", "selector": "#size" },
+    { "id": "quantity-select", "label": "Quantity selector", "selector": "#quantity" }
+  ],
+  "symptoms": ["text-size", "overlap", "too-narrow", "invisible-text", "hidden-element", "missing-style", "wrong-color", "overflow", "clipped", "faint-text", "collapsed-layout"]
+}

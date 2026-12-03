@@ -1,0 +1,1 @@
+{"id":"t2-r5","tier":2,"round":5,"app":"HatiPay","mode":"code","bugCount":3,"brief":"Split a bill among six people, select a tip, and optionally add a 5% service fee. On load, the bill is 2400, people count is 6, no tip is selected, the fee is off, and each person pays 400. Reset returns every control, selection, and displayed amount to that initial state."}

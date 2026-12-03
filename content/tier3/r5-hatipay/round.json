@@ -1,0 +1,9 @@
+{
+  "id": "t3-r5",
+  "tier": 3,
+  "round": 5,
+  "app": "HatiPay",
+  "mode": "code",
+  "bugCount": 3,
+  "brief": "Each person pays (bill + extra charges) plus the selected tip, divided by the number of people. An empty extra-charges field counts as 0, and fewer than 1 person counts as 1. On load and after Reset the bill is 2400, extra charges are empty, there are 6 people, no tip is selected, and each person pays 400.00."
+}

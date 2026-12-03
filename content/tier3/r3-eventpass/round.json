@@ -1,0 +1,9 @@
+{
+  "id": "t3-r3",
+  "tier": 3,
+  "round": 3,
+  "app": "EventPass",
+  "mode": "code",
+  "bugCount": 4,
+  "brief": "Book 1 to 4 tickets per order with the - and + buttons; the count never goes below 1 or above 4. The promo code SAVE10 takes 10% off the whole order, and codes ignore letter case and surrounding spaces. The order total always equals the ticket price times the count, minus any discount."
+}

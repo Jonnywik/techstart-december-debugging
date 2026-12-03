@@ -2,6 +2,8 @@
 
 Use this plan to build, test, or rehearse the December 19 workshop. The organizer approved the event rules on December 2. All implementation checkboxes start open. Inspect the checkout before selecting a task, then record the change, the verification result, and anything the next agent needs.
 
+The [phased build plan](docs/superpowers/plans/2026-12-02-debug-detectives-luna.md) defines the initial TechSTART design, subagent assignments, and phase gates.
+
 **First playable milestone.** On a staging URL, two browsers join the same team, pass driver control, submit a real Tier 2 Round 1 fix with a Case Report, and see the server-scored result on the host dashboard. Implement that path before expanding to the other fourteen variants.
 
 **Starting point.** This repository started with a README and an icon. The separate core repository is a reference for its editor, sandbox, lobby, and facilitator views. Its 45-minute timer, five-seat teams, private editors, and 1,000-point rubric differ from the event rules. [Reviewed core revision](https://github.com/jn-kye/debug-detectives-core/tree/aea0396d8f0d4db52bc96abcf3fce29c2375c8c3)
@@ -15,6 +17,8 @@ Content authors use the organizer's December 2 Gemini handoff and Hands-On Activ
 - The lobby shows who has joined and is ready. The facilitator can start a team with three ready members. A participant can join late with the same code while the team has room. The shared schedule controls when cases open, even if a team starts late.
 - The five apps are KapeSTART POS, TechSTART To-Do, EventPass, IskoLib, and HatiPay. Each tier has 19 planted bugs, distributed 5/4/4/3/3. Tier 1 identifies symptoms in R1–R3 and unlocks guided fixes by identifying symptoms in R4–R5. Tiers 2–3 edit HTML, CSS, and vanilla JS in all five rounds. Tier 3 starter bugs produce incorrect behavior without syntax or console errors.
 - One driver edits the shared draft at a time and can pass control. Teammates can inspect the preview and document findings. Each round requires an ungraded Case Report. For Tier 1 identification, collect the location, symptom, and expected versus actual behavior. For coding rounds, collect cause, fix, and prevention habit. Coding submissions also include a code snapshot. Rounds stay open after their speed windows. The last valid submission per team and round before the 4:05 PM lock replaces earlier submissions, including its timestamp.
+
+The problem-set sidebar unlocks rounds in order for each team. The next set requires a recorded submission for the current set and its own scheduled opening time. Submitted sets remain available for review and revision through the event-wide submission deadline.
 
 ## Recommended architecture and ownership
 

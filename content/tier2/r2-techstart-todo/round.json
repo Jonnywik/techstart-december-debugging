@@ -1,0 +1,9 @@
+{
+  "id": "t2-r2",
+  "tier": 2,
+  "round": 2,
+  "app": "TechSTART To-Do",
+  "mode": "code",
+  "bugCount": 4,
+  "brief": "Use TechSTART To-Do to add tasks with Enter or Add, mark tasks complete, and switch between All, Active, and Completed. The app should show how many tasks remain and indicate which filter is selected."
+}

@@ -1,0 +1,18 @@
+{
+  "id": "t1-r5",
+  "tier": 1,
+  "round": 5,
+  "app": "HatiPay",
+  "mode": "guided",
+  "bugCount": 3,
+  "brief": "Use HatiPay to split a bill among a group, choose a tip, and optionally add a service fee. Review the per-person amount and each person's share as the group changes.",
+  "targets": [
+    { "id": "live-badge", "label": "LIVE badge", "selector": ".live" },
+    { "id": "tip-buttons", "label": "Tip buttons", "selector": ".tips" },
+    { "id": "share-grid", "label": "Share cards", "selector": ".shares" },
+    { "id": "bill-input", "label": "Bill amount", "selector": "#bill" },
+    { "id": "result", "label": "Per-person result", "selector": ".result" },
+    { "id": "fee-option", "label": "Service fee", "selector": ".fee" }
+  ],
+  "symptoms": ["text-size", "overlap", "too-narrow", "invisible-text", "hidden-element", "missing-style", "wrong-color", "overflow", "clipped", "faint-text", "collapsed-layout"]
+}

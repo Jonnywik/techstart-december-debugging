@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KapeSTART POS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="pos">
+<header><svg class="art" viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M128 12c47-4 94 27 95 76 2 52-37 82-94 82-55 0-101-23-99-77 2-48 49-77 98-81z" fill="#2c6b57"/><circle cx="188" cy="46" r="23" fill="#ffb83d"/><g fill="none" stroke="#fff6e8" stroke-width="5" stroke-linecap="round"><path class="steam" d="M96 68c-14-13 12-22-1-40"/><path class="steam s2" d="M120 64c-14-14 13-25 0-46"/><path class="steam s3" d="M144 68c-13-12 11-21-1-37"/></g><ellipse cx="118" cy="156" rx="82" ry="13" fill="#143a2f"/><ellipse cx="118" cy="150" rx="76" ry="12" fill="#f4e4cf"/><path d="M169 94h9c25 0 22 38-12 39" fill="none" stroke="#fff6e8" stroke-width="10" stroke-linecap="round"/><path d="M64 80h110v26c0 29-23 46-50 46h-10c-27 0-50-17-50-46z" fill="#fff6e8"/><path d="M66 112h106c-2 7-5 12-9 17H75c-4-5-7-10-9-17z" fill="#ffb83d"/><ellipse cx="119" cy="80" rx="55" ry="12" fill="#e9d3bb"/><ellipse cx="119" cy="81" rx="47" ry="8" fill="#6a3a22"/><path d="M119 87c-22-6-12-14 0-8 12-6 22 2 0 8z" fill="#e8c39a"/><g transform="translate(34 48) rotate(34) scale(1)"><g class="bob"><ellipse rx="9" ry="13" fill="#8a5232"/><path d="M1-12C-6-5 6 4-1 12" fill="none" stroke="#2a160e" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(214 122) rotate(-38) scale(0.9)"><g class="bob b2"><ellipse rx="9" ry="13" fill="#8a5232"/><path d="M1-12C-6-5 6 4-1 12" fill="none" stroke="#2a160e" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(40 142) rotate(68) scale(0.75)"><g class="bob b3"><ellipse rx="9" ry="13" fill="#8a5232"/><path d="M1-12C-6-5 6 4-1 12" fill="none" stroke="#2a160e" stroke-width="2.4" stroke-linecap="round"/></g></g></svg><p class="eyebrow">KapeSTART Coffee</p><h1 id="order-heading">Build your order</h1><p>Fresh coffee, made for your day.</p></header>
+<section class="panel">
+<h2>New order</h2>
+<form id="order-form">
+<label for="item">Drink</label><select id="item"><option value="120">Kapeng Barako</option><option value="140">Cafe Latte</option><option value="150">Iced Mocha</option></select>
+<label for="size">Size</label><select id="size"><option value="0">Regular</option><option value="30">Large + &#8369;30</option></select>
+<label for="quantity">Quantity</label><select id="quantity"><option>1</option><option>2</option><option>3</option></select>
+<button id="place-order" type="submit">Place Order</button>
+</form>
+</section>
+<section class="panel">
+<h2>Order list</h2><ul id="orders"><li class="empty">Your order will appear here.</li></ul>
+<p id="total">Total: &#8369;0</p>
+</section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>

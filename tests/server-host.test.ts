@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createApp } from '../src/server/app.ts';
+
+test('host controls, safe projection, seat limit and round boundaries', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'host-'));
+  let now = new Date('2026-12-19T07:09:59Z');
+  const pilot = { title: 'Pilot', brief: 'Brief', starter: { html: 'starter', css: '', js: '' }, opensAt: new Date('2026-12-19T07:10:00Z'), locksAt: new Date('2026-12-19T08:05:00Z'), clock: () => now };
+  const app = createApp({ dbPath: join(dir, 'db.sqlite'), hostSecret: 'secret', pilot });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
+  const call = async (path: string, body?: unknown, cookie?: string) => {
+    const response = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { ...(body === undefined ? {} : { 'content-type': 'application/json', origin: base }), ...(cookie ? { cookie } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+    return { status: response.status, data: await response.json() as any, cookie: response.headers.get('set-cookie')?.split(';')[0] };
+  };
+  const joinTeam = (code: string, name: string) => call('/api/join', { code, name, email: `${name}@example.com` });
+  try {
+    assert.equal((await call('/api/host/teams', { label: 'Alpha' })).status, 401);
+    assert.equal((await call('/api/host/projection')).status, 401);
+    const host = await call('/api/host/login', { secret: 'secret' });
+    assert.equal((await call('/api/host/teams', { label: '', tier: 2 }, host.cookie)).status, 400);
+    const created = await call('/api/host/teams', { label: 'Alpha', tier: 2 }, host.cookie);
+    assert.equal(created.status, 200); assert.ok(created.data.code.length >= 12);
+    const { id, code } = created.data;
+    const a = await joinTeam(code, 'a'); const b = await joinTeam(code, 'b');
+    assert.equal(a.data.round.status, 'before-open'); assert.equal(a.data.round.opensAt, pilot.opensAt.toISOString());
+    now = pilot.opensAt; assert.equal((await call('/api/state', undefined, a.cookie)).data.round.status, 'open');
+    now = pilot.locksAt; assert.equal((await call('/api/state', undefined, a.cookie)).data.round.status, 'locked');
+    now = pilot.opensAt;
+    const c = await joinTeam(code, 'c');
+    for (const person of [a, b, c]) await call('/api/ready', { ready: true }, person.cookie);
+    assert.equal((await call('/api/host/start', { teamId: id }, host.cookie)).status, 200);
+    const files = { html: 'saved draft', css: '', js: '' };
+    assert.equal((await call('/api/draft', { expectedVersion: 0, files }, a.cookie)).status, 200);
+    const submission = await call('/api/submit', { requestId: 'saved', roundId: 'r1', files, report: { cause: 'c', fix: 'f', prevention: 'p' } }, a.cookie);
+    assert.equal(submission.status, 200);
+    assert.equal((await call('/api/host/seat', { teamId: id, participantId: c.data.me.id }, host.cookie)).status, 200);
+    const rotated = await call('/api/host/code', { teamId: id }, host.cookie);
+    assert.equal(rotated.status, 200); assert.notEqual(rotated.data.code, code);
+    assert.equal((await joinTeam(code, 'old')).status, 404);
+    assert.equal((await call('/api/state', undefined, a.cookie)).status, 200);
+    const outsider = await joinTeam('TECHSTART-DEMO', 'outside');
+    assert.equal((await call('/api/host/driver', { teamId: id, participantId: outsider.data.me.id }, host.cookie)).status, 400);
+    assert.equal((await call('/api/host/driver', { teamId: id, participantId: b.data.me.id }, a.cookie)).status, 401);
+    assert.equal((await call('/api/host/driver', { teamId: id, participantId: b.data.me.id }, host.cookie)).status, 200);
+    assert.equal((await call('/api/host/seat', { teamId: id, participantId: b.data.me.id }, host.cookie)).status, 200);
+    assert.equal((await call('/api/state', undefined, b.cookie)).status, 401);
+    const recovered = (await call('/api/state', undefined, a.cookie)).data;
+    assert.equal(recovered.driverId, a.data.me.id); assert.deepEqual(recovered.draft.files, files); assert.equal(recovered.latestSubmission.id, submission.data.id);
+    for (let i = 0; i < 6; i++) assert.equal((await joinTeam(rotated.data.code, `p${i}`)).status, 200);
+    const claims = await Promise.all([joinTeam(rotated.data.code, 'eight'), joinTeam(rotated.data.code, 'nine')]);
+    assert.deepEqual(claims.map(x => x.status).sort(), [200, 409]);
+    const projection = await call('/api/host/projection', undefined, host.cookie);
+    assert.equal(projection.status, 200);
+    assert.deepEqual(Object.keys(projection.data.teams.find((t: any) => t.label === 'Alpha')).sort(), ['label', 'result', 'tier']);
+    for (const secret of [code, rotated.data.code, '@example.com', 'starter', 'outside']) assert.equal(JSON.stringify(projection.data).includes(secret), false);
+  } finally { await new Promise<void>(resolve => server.close(() => resolve())); app.close(); rmSync(dir, { recursive: true, force: true }); }
+});

@@ -1,0 +1,20 @@
+{
+  "id": "t1-r2",
+  "tier": 1,
+  "round": 2,
+  "app": "TechSTART To-Do",
+  "mode": "identify",
+  "bugCount": 4,
+  "brief": "Use TechSTART To-Do to add tasks, mark them complete, and filter the list by status. Review each task card and the task entry area as you interact with the app.",
+  "targets": [
+    { "id": "task-entry", "label": "Task entry", "selector": "#task-input" },
+    { "id": "task-card", "label": "Task cards", "selector": ".task" },
+    { "id": "filter-controls", "label": "Filter controls", "selector": ".filters" },
+    { "id": "long-task", "label": "Long task title", "selector": ".task-title" },
+    { "id": "app-heading", "label": "App heading", "selector": "h1" },
+    { "id": "add-control", "label": "Add control", "selector": "#task-form button" },
+    { "id": "task-counter", "label": "Task counter", "selector": "#task-count" },
+    { "id": "task-list", "label": "Task list", "selector": "#task-list" }
+  ],
+  "symptoms": ["text-size", "overlap", "too-narrow", "invisible-text", "hidden-element", "missing-style", "wrong-color", "overflow", "clipped", "faint-text", "collapsed-layout"]
+}

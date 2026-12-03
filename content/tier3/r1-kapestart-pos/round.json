@@ -1,0 +1,9 @@
+{
+  "id": "t3-r1",
+  "tier": 3,
+  "round": 1,
+  "app": "KapeSTART POS",
+  "mode": "code",
+  "bugCount": 5,
+  "brief": "Create an order by choosing a drink, size, and quantity, then add it to the list. Large adds 25 pesos per cup. Each row shows the drink, the size name, the quantity, and the line price. A new order starts at a total of 0, and the running total is the sum of every line."
+}

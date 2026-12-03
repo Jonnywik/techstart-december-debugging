@@ -1,0 +1,2 @@
+# Answer keys match starter text byte for byte, so content must keep LF on every checkout.
+content/** text eol=lf

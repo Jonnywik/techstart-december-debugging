@@ -4,14 +4,27 @@ const levels = ['log', 'info', 'warn', 'error', 'debug'] as const;
 type LogLevel = (typeof levels)[number];
 export type PreviewElement = { type: 'preview-element'; html: string; styles: string };
 export type PreviewLog = { type: 'preview-log'; level: LogLevel; text: string };
+export type PreviewSize = { type: 'preview-size'; height: number };
 
-export function readPreviewMessage({ source, origin, data }: Pick<MessageEvent, 'source' | 'origin' | 'data'>, frame: Window | null): PreviewElement | PreviewLog | null {
+// The grader's viewport. The preview always lays out against it and is only scaled to fit.
+export const previewWidth = 1024;
+export const previewHeight = 768;
+
+export function previewScale(paneWidth: number, paneHeight: number, contentHeight: number): number {
+  // Below 0.35 text is unreadable, so the pane scrolls instead.
+  return Math.max(0.35, Math.min(1, paneWidth / previewWidth, paneHeight / contentHeight));
+}
+
+export function readPreviewMessage({ source, origin, data }: Pick<MessageEvent, 'source' | 'origin' | 'data'>, frame: Window | null): PreviewElement | PreviewLog | PreviewSize | null {
   if (!frame || source !== frame || origin !== 'null' || !data || typeof data !== 'object') return null;
   if (data.type === 'preview-log' && levels.includes(data.level) && typeof data.text === 'string') {
     return { type: data.type, level: data.level, text: data.text.slice(0, 500) };
   }
   if (data.type === 'preview-element' && typeof data.html === 'string' && typeof data.styles === 'string') {
     return { type: data.type, html: data.html.slice(0, 1200), styles: data.styles.slice(0, 2400) };
+  }
+  if (data.type === 'preview-size' && Number.isFinite(data.height)) {
+    return { type: data.type, height: Math.min(4000, Math.max(200, data.height)) };
   }
   return null;
 }
@@ -32,6 +45,38 @@ const bootstrap = String.raw`<script>(() => {
   }
   addEventListener('error', event => console.error(event.message || 'A preview resource failed to load.'), true);
   addEventListener('unhandledrejection', event => console.error(event.reason));
+
+  let pending;
+  let height;
+  let resized = false;
+  const measure = () => {
+    const px = value => parseFloat(value) || 0;
+    let bottom = 0;
+    for (const child of document.body.children) {
+      const style = getComputedStyle(child);
+      if (style.position === 'absolute' || style.position === 'fixed' || !child.getClientRects().length) continue;
+      bottom = Math.max(bottom, child.getBoundingClientRect().bottom + px(style.marginBottom));
+    }
+    const body = getComputedStyle(document.body);
+    return Math.max(${previewHeight}, Math.ceil(bottom + scrollY + px(body.paddingBottom) + px(body.borderBottomWidth) + px(body.marginBottom)));
+  };
+  const report = () => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      const next = measure();
+      // The parent resizes the frame after a report. A resize only moves the baseline, so it can never cause another report.
+      if (next !== height && !(resized && height !== undefined)) send({ type: 'preview-size', height: next });
+      height = next;
+      resized = false;
+    });
+  };
+  addEventListener('resize', () => { resized = true; report(); });
+  addEventListener('load', () => {
+    const observer = new ResizeObserver(report);
+    observer.observe(document.body);
+    observer.observe(document.documentElement);
+    report();
+  });
 
   let inspecting = false;
   let outline;
@@ -66,9 +111,20 @@ const bootstrap = String.raw`<script>(() => {
   }
 })();</script>`;
 
+const cssString = /"(?:\\[\s\S]|[^"\\])*(?:"|$)|'(?:\\[\s\S]|[^'\\])*(?:'|$)/;
+const viewportCss = new RegExp([
+  /\/\*[\s\S]*?(?:\*\/|$)/.source,
+  String.raw`\burl\((?:${cssString.source}|\\[\s\S]|[^)"'\\])*(?:\)|$)`,
+  cssString.source,
+  /(?:--|-?[_a-z])[\w-]*/.source,
+  /(?<![\w.])(\d*\.?\d+)[dsl]?vh(?![\w-])/.source,
+].join('|'), 'gi');
+
 export function previewDocument(files: CodeFiles): string {
-  const css = `<style>${files.css.replace(/<\/style/gi, '<\\/style')}</style>`;
+  // vh is pinned to the 768px viewport: the frame grows to show the whole app, and the layout must not grow with it.
+  const pinned = files.css.replace(viewportCss, (text, value) => value === undefined ? text : `${Number(value) * previewHeight / 100}px`);
+  const css = `<style>${pinned.replace(/<\/style/gi, '<\\/style')}</style>`;
   const js = `<script>${files.js.replace(/<\/script/gi, '<\\/script')}</script>`;
-  const html = files.html.replace(/<link\b[^>]*href=["'](?:\.\/)?style\.css["'][^>]*>/i, css).replace(/<script\b[^>]*src=["'](?:\.\/)?script\.js["'][^>]*>\s*<\/script>/i, js);
-  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer">${bootstrap}${html}`;
+  const html = files.html.replace(/<link\b[^>]*href=["'](?:\.\/)?style\.css["'][^>]*>/i, () => css).replace(/<script\b[^>]*src=["'](?:\.\/)?script\.js["'][^>]*>\s*<\/script>/i, () => js);
+  return `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="referrer" content="no-referrer"><style>html{scrollbar-width:none}</style>${bootstrap}${html}`;
 }

@@ -39,8 +39,9 @@ export async function loadRound(tier: Tier, roundId: RoundId, profile: string): 
       const sidecar = JSON.parse(await readFile(join('private', dir, 'guided-checks.json'), 'utf8'));
       if (!sidecar || typeof sidecar !== 'object' || Array.isArray(sidecar) || Object.keys(sidecar).length !== criteria.length || criteria.some(c => !Object.hasOwn(sidecar, c.id))) throw new Error('Invalid guided checks');
       checks = criteria.map(c => sidecar[c.id]);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      validateJob(starter, checks);
+    } catch {
+      throw new Error(`Invalid or missing guided checks for ${dir}`);
     }
   }
   if (checks !== undefined) validateJob(starter, checks);
@@ -68,6 +69,11 @@ export function grade(files: CodeFiles, checks: string[], profile: string): Prom
   const job = queue.then(() => run(files, checks, profile));
   queue = job.catch(() => {});
   return job;
+}
+
+export async function preflightGrader(profile: string): Promise<void> {
+  const correct = await grade({ html: '<p>ready</p>', css: '', js: '' }, ['return true;', 'return true;', 'return true;'], profile);
+  if (correct !== 3) throw new Error('Grading preflight failed');
 }
 
 async function run(files: CodeFiles, checks: string[], profile: string): Promise<number> {

@@ -27,7 +27,7 @@ test('all authored packs expose only public metadata and load protected grading'
         for (const clue of criterion.clue ?? []) assert.equal(JSON.stringify(pack.public).includes(clue), false);
       }
       assert.equal(pack.private.match('not-a-target', 'not-a-symptom'), undefined);
-      await assert.rejects(pack.private.grade(pack.public.starter));
+      if (pack.public.mode === 'identify') await assert.rejects(pack.private.grade(pack.public.starter));
     }
   }
 });

@@ -17,8 +17,11 @@ test('event host protects export and records audited fallback', async () => {
   const base = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
   const call = async (path: string, body?: unknown, auth = true, cookie?: string) => { const response = await fetch(base + path, { method: body ? 'POST' : 'GET', headers: { ...(auth ? { authorization: 'Bearer secret' } : {}), ...(body ? { 'content-type': 'application/json', origin: base } : {}), ...(cookie ? { cookie } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); return { status: response.status, data: await response.json() as any, cookie: response.headers.get('set-cookie')?.split(';')[0] }; };
   try {
+    const setup = new DatabaseSync(join(dir, 'event.sqlite'));
+    setup.prepare('INSERT INTO teams (id, code, label, tier, draft) VALUES (?, ?, ?, ?, ?)').run('event-team', 'EVENT-TEAM', 'Event team', 2, '');
+    setup.close();
     assert.equal((await call('/api/host/export', undefined, false)).status, 401);
-    const fallback = { teamId: 'demo', roundId: 'r1', requestId: 'receipt-1', report: { cause: 'cause', fix: 'fix', prevention: 'prevention' }, files, verified: true, receivedAt: '2026-12-19T07:11:00.000Z', reason: 'receipt verified' };
+    const fallback = { teamId: 'event-team', roundId: 'r1', requestId: 'receipt-1', report: { cause: 'cause', fix: 'fix', prevention: 'prevention' }, files, verified: true, receivedAt: '2026-12-19T07:11:00.000Z', reason: 'receipt verified' };
     assert.equal((await call('/api/host/fallback', { ...fallback, teamId: undefined })).status, 400);
     assert.equal((await call('/api/host/penalty', { roundId: 'r1', amount: 1, reason: 'staff assessment' })).status, 400);
     const accepted = await call('/api/host/fallback', fallback);
@@ -30,10 +33,10 @@ test('event host protects export and records audited fallback', async () => {
     assert.equal(untimed.data.selectedId, accepted.data.id);
     const newer = await call('/api/host/fallback', { ...fallback, requestId: 'newer', receivedAt: '2026-12-19T07:12:00Z' });
     assert.equal(newer.data.selectedId, newer.data.id);
-    assert.equal((await call('/api/host/penalty', { teamId: 'demo', roundId: 'r1', amount: 10, reason: 'staff assessment' })).status, 200);
+    assert.equal((await call('/api/host/penalty', { teamId: 'event-team', roundId: 'r1', amount: 10, reason: 'staff assessment' })).status, 200);
     await new Promise(resolve => setImmediate(resolve));
     const exported = await call('/api/host/export');
-    const team = exported.data.teams.find((t: any) => t.id === 'demo');
+    const team = exported.data.teams.find((t: any) => t.id === 'event-team');
     assert.equal(team.rounds[0].selected.id, newer.data.id);
     assert.equal(team.rounds[0].selected.score, 0);
     assert.equal(team.rounds[0].penalty, 10);
@@ -44,11 +47,11 @@ test('event host protects export and records audited fallback', async () => {
     db.prepare('INSERT INTO teams (id, code, label, tier, draft) VALUES (?, ?, ?, ?, ?)').run('t3a', 'THREE-A', 'Three A', 3, '');
     db.prepare('INSERT INTO teams (id, code, label, tier, draft) VALUES (?, ?, ?, ?, ?)').run('t3b', 'THREE-B', 'Three B', 3, '');
     const insert = db.prepare('INSERT INTO event_submissions (id, team_id, round_id, request_id, report, snapshot, submitted_at, status, correct, accuracy, speed, score) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    insert.run('normal', 'demo', 'r1', 'normal', '{}', '{}', '2026-12-19T07:13:00.000Z', 'graded', 1, 2, 1, 3);
+    insert.run('normal', 'event-team', 'r1', 'normal', '{}', '{}', '2026-12-19T07:13:00.000Z', 'graded', 1, 2, 1, 3);
     insert.run('t3a-r1', 't3a', 'r1', 'r1', '{}', '{}', '2026-12-19T07:13:00.000Z', 'graded', 1, 0.1, 0, 0.1);
     insert.run('t3a-r2', 't3a', 'r2', 'r2', '{}', '{}', '2026-12-19T07:18:00.000Z', 'graded', 1, 0.2, 0, 0.2);
     insert.run('t3b-r1', 't3b', 'r1', 'r1', '{}', '{}', '2026-12-19T07:13:00.000Z', 'graded', 1, 0.3, 0, 0.3);
-    for (const round of ['r2', 'r3', 'r4']) insert.run(`pending-${round}`, 'demo', round, round, '{}', '{}', '2026-12-19T07:40:00.000Z', 'pending', null, null, null, null);
+    for (const round of ['r2', 'r3', 'r4']) insert.run(`pending-${round}`, 'event-team', round, round, '{}', '{}', '2026-12-19T07:40:00.000Z', 'pending', null, null, null, null);
     db.close();
     const older = await call('/api/host/fallback', { ...fallback, requestId: 'older', receivedAt: '2026-12-19T07:12:30Z' });
     assert.equal(older.data.selectedId, 'normal');
@@ -56,14 +59,14 @@ test('event host protects export and records audited fallback', async () => {
     assert.match(unverifiedOnly.data.selectionReason, /without verified time/);
     await new Promise(resolve => setImmediate(resolve));
     const after = (await call('/api/host/export')).data.teams;
-    assert.equal(after.find((t: any) => t.id === 'demo').completed, 4);
-    assert.equal(after.find((t: any) => t.id === 'demo').rounds[0].selected.score, 0);
+    assert.equal(after.find((t: any) => t.id === 'event-team').completed, 4);
+    assert.equal(after.find((t: any) => t.id === 'event-team').rounds[0].selected.score, 0);
     assert.equal(after.find((t: any) => t.id === 'tie').rounds[0].selected.id, unverifiedOnly.data.id);
     assert.equal(after.find((t: any) => t.id === 'tie').rounds[0].selected.speed, 0);
     assert.deepEqual((await call('/api/host')).data.completion, { teams: 4, completed: 1 });
     const projection = await call('/api/host/projection');
     assert.equal(JSON.stringify(projection.data).includes('PRIVATE-CODE'), false);
-    assert.equal(JSON.stringify(projection.data).includes('demo'), false);
+    assert.equal(JSON.stringify(projection.data).includes('event-team'), false);
     assert.equal(projection.data.teams.find((t: any) => t.label === 'Three A').rank, 1);
     assert.equal(projection.data.teams.find((t: any) => t.label === 'Three B').rank, 1);
     assert.equal(projection.data.teams.find((t: any) => t.label === 'Three A').score, 0.3);

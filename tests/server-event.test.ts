@@ -21,15 +21,18 @@ test('event unlocks problem sets in order and isolates round drafts and clues', 
   let base = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
   const call = async (path: string, body?: unknown, cookie?: string) => { const response = await fetch(base + path, { method: body === undefined ? 'GET' : 'POST', headers: { ...(body === undefined ? {} : { 'content-type': 'application/json', origin: base }), ...(cookie ? { cookie } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }); return { status: response.status, data: await response.json() as any, cookie: response.headers.get('set-cookie')?.split(';')[0] }; };
   try {
-    const joined = await call('/api/join', { code: 'TECHSTART-DEMO', name: 'A', email: 'a@example.com' });
+    const setup = new DatabaseSync(join(dir, 'event.sqlite'));
+    setup.prepare('INSERT INTO teams (id, code, label, tier, draft) VALUES (?, ?, ?, ?, ?)').run('event-team', 'EVENT-TEAM', 'Event team', 2, '');
+    setup.close();
+    const joined = await call('/api/join', { code: 'EVENT-TEAM', name: 'A', email: 'a@example.com' });
     assert.equal(joined.data.rounds.length, 5);
     assert.equal(joined.data.round.starter, undefined);
     const db = new DatabaseSync(join(dir, 'event.sqlite'));
-    db.prepare('UPDATE teams SET started = 1 WHERE id = ?').run('demo');
+    db.prepare('UPDATE teams SET started = 1 WHERE id = ?').run('event-team');
     db.prepare('INSERT INTO teams (id, code, label, tier, draft, started) VALUES (?, ?, ?, ?, ?, 1)').run('one', 'ONE', 'One', 1, '');
     db.close();
     const one = await call('/api/join', { code: 'ONE', name: 'B', email: 'b@example.com' });
-    const teammate = await call('/api/join', { code: 'TECHSTART-DEMO', name: 'C', email: 'c@example.com' });
+    const teammate = await call('/api/join', { code: 'EVENT-TEAM', name: 'C', email: 'c@example.com' });
     now = new Date('2026-12-19T07:18:00Z');
     const state = await call('/api/state?roundId=r2', undefined, joined.cookie);
     assert.equal(state.data.round.id, 'r2');
@@ -46,9 +49,14 @@ test('event unlocks problem sets in order and isolates round drafts and clues', 
     assert.equal((await call('/api/draft', { roundId: 'r1', expectedVersion: 0, files }, joined.cookie)).status, 409);
     assert.equal((await call('/api/driver', { participantId: teammate.data.me.id }, joined.cookie)).status, 200);
     assert.equal((await call('/api/draft', { roundId: 'r1', expectedVersion: 1, files }, joined.cookie)).status, 403);
-    assert.equal((await call('/api/draft', { roundId: 'r1', expectedVersion: 1, files }, teammate.cookie)).status, 200);
+    const teammateFiles = { ...files, html: 'teammate edit' };
+    assert.equal((await call('/api/draft', { roundId: 'r1', expectedVersion: 1, files: teammateFiles }, teammate.cookie)).status, 200);
     const codingResult = await call('/api/submit', coding, joined.cookie);
     assert.equal(codingResult.data.status, 'pending');
+    const snapshotDb = new DatabaseSync(join(dir, 'event.sqlite'));
+    const snapshot = JSON.parse((snapshotDb.prepare('SELECT snapshot FROM event_submissions WHERE id = ?').get(codingResult.data.id) as { snapshot: string }).snapshot);
+    snapshotDb.close();
+    assert.deepEqual(snapshot, teammateFiles);
     assert.equal(codingResult.data.submittedAt, now.toISOString());
     await new Promise(resolve => setImmediate(resolve));
     assert.equal((await call('/api/state?roundId=r1', undefined, joined.cookie)).data.latestSubmission.status, 'graded');

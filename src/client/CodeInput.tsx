@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { CodeFiles } from '../shared/event';
 import { codeCompletions, type CodeSuggestion } from './completion';
+import { highlight } from './highlight';
 
 type Suggestions = NonNullable<ReturnType<typeof codeCompletions>> & { source: string; cursor: number; active: number };
 
@@ -15,6 +16,18 @@ export function CodeInput({ file, value, readOnly, onEdit }: {
   const listId = useId();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const receivedInput = useRef(false);
+  const highlightRef = useRef<HTMLPreElement>(null);
+
+  function syncScroll() {
+    const input = inputRef.current;
+    const layer = highlightRef.current;
+    if (!input || !layer) return;
+    layer.scrollTop = input.scrollTop;
+    layer.scrollLeft = input.scrollLeft;
+  }
+
+  // Every render, because new text can move the textarea's scroll position without a scroll event reaching React first.
+  useLayoutEffect(syncScroll);
 
   function suggest(input: HTMLTextAreaElement, explicit = false) {
     const cursor = input.selectionStart;
@@ -69,6 +82,13 @@ export function CodeInput({ file, value, readOnly, onEdit }: {
   }
 
   return <div className="code-input">
+    <pre ref={highlightRef} aria-hidden="true" className="code code-highlight">
+      {highlight(file, value).map((token, index) =>
+        // biome-ignore lint/suspicious/noArrayIndexKey: Tokens are stateless text and have no identity beyond position.
+        <span key={index} className={`tok-${token.kind}`}>{token.text}</span>)}
+      {/* The extra space keeps a trailing newline visible, so the layer scrolls as far as the textarea. */}
+      {' '}
+    </pre>
     <textarea ref={inputRef} id="workspace-code" aria-label={`${file.toUpperCase()} source`} className="code"
       value={value} readOnly={readOnly} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off"
       aria-autocomplete={readOnly ? undefined : 'list'} aria-keyshortcuts={readOnly ? undefined : 'Control+Space'}
@@ -84,6 +104,7 @@ export function CodeInput({ file, value, readOnly, onEdit }: {
           setPending(null);
         }
       }}
+      onScroll={syncScroll}
       onKeyDown={navigate} onBlur={() => setPending(null)} onCompositionStart={() => setPending(null)}
       onSelect={event => {
         const input = event.currentTarget;

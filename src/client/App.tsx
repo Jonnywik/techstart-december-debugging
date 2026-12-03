@@ -426,7 +426,9 @@ function ParticipantApp() {
     onReady={() => void action('/api/ready', { ready: !state.me.ready })}
     onProfile={profile => void action('/api/lobby/profile', profile)}
     onReaction={reaction => void action('/api/lobby/reaction', { reaction })} /></>;
-  if (!state.demo) return <><Header /><EventWorkspace initial={state} api={api} /></>;
+  if (!state.demo) return <><Header /><EventWorkspace initial={state} api={api} onRejoin={() => {
+    setState(null); setError(''); setNotice('');
+  }} /></>;
   const driverName = state.members.find(member => member.id === state.driverId)?.name ?? 'Unknown';
   return <><Header /><WorkspaceFrame>
     <div className="section-head page-heading">

@@ -26,3 +26,9 @@ In PowerShell, set `$env:PILOT_OPENS_AT='2026-12-19T07:10:00Z'` and `$env:PILOT_
 Build the app and Docker grader as above. Use the organizer's private keys for all 15 exercises and the private `guided-checks.json` files for Tier 1 Rounds 4 and 5. Run `npm run event`. It uses the December 19 schedule and stores state in `private/runtime/event.sqlite` by default. For a local rehearsal, set `EVENT_R1_OPENS_AT` to a UTC timestamp and use a separate database through `DEBUG_DB_PATH`. Rounds open relative to Round 1 and lock 55 minutes after it opens.
 
 Use `/host` to create teams, start a team with three ready members, record eligible fallback work or penalties, and export private results. Use `/projection` from the signed-in facilitator session to show the per-tier leaderboard. The standard `npm test` suite runs without organizer files. Set `TRUSTED_RUNNER_TEST=1` for the private exercise and Docker grading checks.
+
+Run `node tools/rehearse-event.mjs --smoke` for 12 sessions or `node tools/rehearse-event.mjs` for 250. The rehearsal uses a temporary SQLite database, loopback HTTP, and real Docker grading. It reports grading and restart results and exits nonzero when a provisional target fails.
+
+## Hosted event
+
+Set `EVENT_PUBLIC_ORIGIN` to the exact canonical HTTPS origin, for example `https://event.example.org`, and set `DEBUG_HOST_SECRET` and `DEBUG_DB_PATH` to a private secret and a persistent event database file. Run `npm run event` behind an HTTPS reverse proxy that preserves the public Host header and forwards traffic to the Node server. The app binds to all interfaces in this mode, so restrict direct access to the Node port to the proxy. Forwarded headers do not establish the request origin. The host secret is not printed in hosted mode. Use one app instance with an event-specific SQLite database on a durable local filesystem. The planned shared PostgreSQL deployment remains separate work.

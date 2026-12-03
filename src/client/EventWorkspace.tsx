@@ -3,7 +3,7 @@ import type { CodeFiles, EventFinding, EventRoundSummary, EventState, Leaderboar
 import type { RoundId } from '../shared/rounds';
 import { reconcileDraft, type LocalDraft } from './draft';
 import { requestForPayload } from './submission';
-import { eventStatePath, eventSubmission } from './event-ui';
+import { eventSessionExpired, eventStatePath, eventSubmission } from './event-ui';
 import { ParticipantLeaderboard } from './ParticipantLeaderboard';
 import { WorkspaceModules } from './WorkspaceModules';
 import { DriverHandoff, EditorPanel, ReportPanel, WorkspaceBrief, WorkspaceFrame, WorkspaceSidebar } from './WorkspacePanels';
@@ -36,7 +36,7 @@ const learningSteps = {
   ],
 } as const;
 
-export function EventWorkspace({ initial, api }: { initial: EventState; api: Api }) {
+export function EventWorkspace({ initial, api, onRejoin }: { initial: EventState; api: Api; onRejoin: () => void }) {
   const loadLeaderboard = useCallback(() => api<{ teams: LeaderboardEntry[] }>('/api/leaderboard'), [api]);
   const [state, setState] = useState(initial);
   const [selected, setSelected] = useState<RoundId>(initial.round.id);
@@ -45,6 +45,7 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
   const [work, setWork] = useState<Work>(() => ({ ...blank(), draft: reconcileDraft(blank().draft, initial.draft) }));
   const workRef = useRef(work); workRef.current = work;
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [notice, setNotice] = useState('');
+  const [expired, setExpired] = useState(false);
   const [clueNotice, setClueNotice] = useState('');
   const [file, setFile] = useState<keyof CodeFiles>('html');
   const [target, setTarget] = useState(''); const [symptom, setSymptom] = useState(''); const [driverTarget, setDriverTarget] = useState('');
@@ -55,27 +56,44 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
     clock.current = { server: Date.parse(next.serverTime), local: Date.now() }; setNow(Date.now()); setState(next);
     setWork(current => { const updated = { ...current, draft: reconcileDraft(current.draft, next.draft) }; workRef.current = updated; cache.current[next.round.id] = updated; return updated; });
   }, []);
+  const endSession = useCallback(() => {
+    sequence.current++;
+    setExpired(true);
+    setError('');
+    setNotice('');
+  }, []);
   const refresh = useCallback(async (id: RoundId) => {
     const token = ++sequence.current;
     try { const next = await api<EventState>(eventStatePath(id)); if (token === sequence.current && selectedRef.current === id && !writing.current) { accept(next); setError(''); } }
-    catch (err) { if (token === sequence.current && selectedRef.current === id) setError(`Connection issue: ${(err as Error).message}`); }
-  }, [accept, api]);
-  useEffect(() => { const timer = setInterval(() => { setNow(Date.now()); if (!writing.current) void refresh(selectedRef.current); }, 3000); return () => { clearInterval(timer); sequence.current++; }; }, [refresh]);
+    catch (err) {
+      if (token !== sequence.current || selectedRef.current !== id) return;
+      if (eventSessionExpired(err)) endSession();
+      else setError(`Connection issue: ${(err as Error).message}`);
+    }
+  }, [accept, api, endSession]);
+  useEffect(() => {
+    if (expired) return;
+    const timer = setInterval(() => { setNow(Date.now()); if (!writing.current) void refresh(selectedRef.current); }, 3000);
+    return () => { clearInterval(timer); sequence.current++; };
+  }, [expired, refresh]);
   function changeRound(round: EventRoundSummary) {
-    if (!canOpen(round)) return;
+    if (expired || !canOpen(round)) return;
     const { id } = round;
     if (id === selectedRef.current || writing.current) return;
     cache.current[selectedRef.current] = workRef.current; selectedRef.current = id; sequence.current++; setSelected(id);
     const next = cache.current[id] ?? blank(); workRef.current = next; setWork(next); setFile('html'); setNotice(''); setClueNotice(''); setError(''); setTarget(''); setSymptom(''); void refresh(id);
   }
   async function mutate(operation: () => Promise<void>, reload = false) {
-    if (writing.current) return; writing.current = true; sequence.current++; setBusy(true); setError('');
-    try { await operation(); } catch (err) { setError((err as Error).message); reload = true; }
+    if (expired || writing.current) return; writing.current = true; sequence.current++; setBusy(true); setError('');
+    try { await operation(); } catch (err) {
+      if (eventSessionExpired(err)) { endSession(); return; }
+      setError((err as Error).message); reload = true;
+    }
     finally { writing.current = false; setBusy(false); }
     if (reload) await refresh(selectedRef.current);
   }
   const current = state.round.id === selected; const round = state.rounds.find(item => item.id === selected) ?? state.round;
-  const driver = state.driverId === state.me.id; const locked = round.status !== 'open';
+  const driver = state.driverId === state.me.id; const locked = expired || round.status !== 'open';
   const anyDirty = work.draft.dirty || Object.values(cache.current).some(item => item?.draft.dirty);
   const time = clock.current.server + now - clock.current.local; const until = round.status === 'before-open' ? Date.parse(round.opensAt) : current ? Date.parse(state.round.locksAt) : time;
   const seconds = Math.max(0, Math.ceil((until - time) / 1000));
@@ -98,11 +116,11 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
   const isGuided = round.mode === 'guided';
   const tierOne = state.team.tier === 1;
   const driverName = state.members.find(member => member.id === state.driverId)?.name ?? 'Unknown';
-  const deadline = round.status === 'before-open' ? `Opens ${when(round.opensAt)}`
+  const deadline = expired ? 'Session ended' : round.status === 'before-open' ? `Opens ${when(round.opensAt)}`
     : round.status === 'progress-locked' ? 'Finish the current problem set first'
     : round.status === 'locked' ? 'Submissions are closed'
     : current ? `Submissions close ${when(state.round.locksAt)}` : 'Loading deadline…';
-  const handoff = driver && <DriverHandoff teammates={state.members.filter(member => member.id !== state.me.id)}
+  const handoff = driver && !expired && <DriverHandoff teammates={state.members.filter(member => member.id !== state.me.id)}
     target={driverTarget} busy={busy} dirty={anyDirty} onTarget={setDriverTarget}
     onPass={() => void mutate(async () => { await api('/api/driver', { participantId: driverTarget }); setDriverTarget(''); }, true)} />;
   const notesTitle = isGuided ? 'workspace-clues-title' : 'workspace-findings-title';
@@ -129,7 +147,7 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
       : <button type="button" disabled={!target || !symptom || busy || locked} onClick={() => void clue()}>Check symptom</button>}</div>
     {isIdentify && work.findings.length > 0 && <ul className="finding-list">{work.findings.map(finding => <li key={`${finding.targetId}-${finding.symptom}`}>
       <div><strong>{state.round.targets?.find(item => item.id === finding.targetId)?.label ?? finding.targetId}</strong><p>{finding.symptom}</p></div>
-      <button type="button" className="secondary" onClick={() => updateWork({ ...work, findings: work.findings.filter(item => item !== finding) })}>Remove</button>
+      <button type="button" className="secondary" disabled={expired} onClick={() => updateWork({ ...work, findings: work.findings.filter(item => item !== finding) })}>Remove</button>
     </li>)}</ul>}
     {isGuided && <>
       <p className="clue-feedback" role="status">{clueNotice}</p>
@@ -168,17 +186,20 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
       loading={!current} description={!current ? 'Loading selected round…' : round.status === 'before-open'
         ? 'The brief, preview, and report appear when this round opens.' : state.round.brief}
       timing={<>
-        {current && (round.status === 'open' || round.status === 'before-open') && <strong className="round-clock">
+        {!expired && current && (round.status === 'open' || round.status === 'before-open') && <strong className="round-clock">
           {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
         </strong>}
         <span>{deadline}</span>
       </>} />
     {error && <p className="error" role="alert">{error}</p>}
     {notice && <p className="notice" role="status">{notice}</p>}
-    <ParticipantLeaderboard tier={state.team.tier} load={loadLeaderboard} />
+    {expired ? <div className="notice">
+      <p role="alert">Your workshop session ended. Copy any unsaved work before joining again.</p>
+      <button type="button" onClick={onRejoin}>Return to team sign-in</button>
+    </div> : <ParticipantLeaderboard tier={state.team.tier} load={loadLeaderboard} />}
     <WorkspaceSidebar problemSets={<nav aria-label="Problem sets" className="problem-set-nav">
       {state.rounds.map(item => <button key={item.id} type="button" className="secondary"
-        aria-current={selected === item.id ? 'step' : undefined} disabled={busy || !canOpen(item)}
+        aria-current={selected === item.id ? 'step' : undefined} disabled={expired || busy || !canOpen(item)}
         onClick={() => changeRound(item)}>
         <span className="problem-number"><span className="workspace-sr-only">Round </span>{item.id.slice(1)}</span>
         <span className="problem-name">
@@ -204,7 +225,7 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
           disabled={busy || locked} onSubmit={submit}>
           {(isIdentify ? ['location', 'symptom', 'expected', 'actual'] as const : ['cause', 'fix', 'prevention'] as const).map(field => <label key={field}>
             {reportLabels[field]}
-            <textarea required maxLength={2000} value={work.report[field]} onChange={event => updateWork({ ...work, report: { ...work.report, [field]: event.target.value } })} />
+            <textarea required readOnly={expired} maxLength={2000} value={work.report[field]} onChange={event => updateWork({ ...work, report: { ...work.report, [field]: event.target.value } })} />
           </label>)}
         </ReportPanel>
         {latest && <section className="card next-round" aria-labelledby="next-round-title">
@@ -213,7 +234,7 @@ export function EventWorkspace({ initial, api }: { initial: EventState; api: Api
               <h2 id="next-round-title">Next round</h2>
               <p>{nextRound.title}{nextRound.status === 'before-open' && ` · Opens ${when(nextRound.opensAt)}`}</p>
             </div>
-            <button type="button" disabled={busy || !canOpen(nextRound)} onClick={() => changeRound(nextRound)}>
+            <button type="button" disabled={expired || busy || !canOpen(nextRound)} onClick={() => changeRound(nextRound)}>
               Continue to Round {nextRound.id.slice(1)}
             </button>
           </> : <h2 id="next-round-title">Final round submitted</h2>}

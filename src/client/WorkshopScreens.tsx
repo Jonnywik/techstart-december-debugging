@@ -6,6 +6,11 @@ import architect from './media/bug-architect.webp';
 import designer from './media/bug-designer.webp';
 import tester from './media/bug-tester.webp';
 import builder from './media/bug-builder.webp';
+import navigatorBug from './media/bug-navigator.webp';
+import scribe from './media/bug-scribe.webp';
+import researcher from './media/bug-researcher.webp';
+import coder from './media/bug-coder.webp';
+import captain from './media/bug-captain.webp';
 import happy from './media/reaction-happy.webp';
 import sad from './media/reaction-sad.webp';
 import excited from './media/reaction-excited.webp';
@@ -20,6 +25,11 @@ const avatars = {
   designer: { name: 'Designer', description: 'Makes tricky interfaces feel easy to use.', image: designer },
   tester: { name: 'Tester', description: 'Finds the edge case everyone else missed.', image: tester },
   builder: { name: 'Builder', description: 'Turns a rough idea into something that runs.', image: builder },
+  navigator: { name: 'Navigator', description: 'Keeps the team pointed the right way.', image: navigatorBug },
+  scribe: { name: 'Scribe', description: 'Writes down the clue before anyone forgets it.', image: scribe },
+  researcher: { name: 'Researcher', description: 'Tests every hunch until the evidence agrees.', image: researcher },
+  coder: { name: 'Coder', description: 'Turns the fix into clean, working code.', image: coder },
+  captain: { name: 'Captain', description: 'Rallies the team when the clock gets loud.', image: captain },
 } satisfies Record<LobbyAvatar, { name: string; description: string; image: string }>;
 
 export function lobbyAvatarImage(avatar: LobbyAvatar = 'debugger') {

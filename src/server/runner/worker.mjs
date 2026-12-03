@@ -23,8 +23,7 @@ try {
       const tree = await session.send('Page.getFrameTree');
       const { executionContextId } = await session.send('Page.createIsolatedWorld', { frameId: tree.frameTree.frame.id, worldName: 'private-check' });
       const result = await session.send('Runtime.evaluate', { expression: `(async () => { ${check}\n})()`, contextId: executionContextId, awaitPromise: true, returnByValue: true });
-      if (result.exceptionDetails) throw new Error('Check failed');
-      if (result.result.value === true) correct++;
+      if (!result.exceptionDetails && result.result.value === true) correct++;
     } finally { await page.close(); }
   }
   process.stdout.write(String(correct));

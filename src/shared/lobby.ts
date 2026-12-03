@@ -1,4 +1,4 @@
-export const LOBBY_AVATARS = ['debugger', 'architect', 'designer', 'tester', 'builder'] as const;
+export const LOBBY_AVATARS = ['debugger', 'architect', 'designer', 'tester', 'builder', 'navigator', 'scribe', 'researcher', 'coder', 'captain'] as const;
 export type LobbyAvatar = (typeof LOBBY_AVATARS)[number];
 
 export const LOBBY_REACTIONS = {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { CodeFiles } from '../shared/event';
-import { previewDocument, readPreviewMessage, type PreviewElement, type PreviewLog } from './preview';
+import { previewDocument, previewHeight, previewScale, previewWidth, readPreviewMessage, type PreviewElement, type PreviewLog } from './preview';
 
 const tabs = [
   { id: 'editor', name: 'Editor' },
@@ -23,6 +23,10 @@ export function WorkspaceModules({ files, editor, findings, report }: {
   const [element, setElement] = useState<PreviewElement | null>(null);
   const tabList = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  const [paneSize, setPaneSize] = useState({ width: previewWidth, height: previewHeight });
+  const [contentHeight, setContentHeight] = useState(previewHeight);
+  const scale = previewScale(paneSize.width, paneSize.height, contentHeight);
   const errors = logs.filter(entry => entry.level === 'error').length;
   const consoleStatus = !preview ? 'Ready' : !loaded ? 'Running…' : errors
     ? `${errors} ${errors === 1 ? 'error' : 'errors'}`
@@ -33,10 +37,22 @@ export function WorkspaceModules({ files, editor, findings, report }: {
       const message = readPreviewMessage(event, frame.current?.contentWindow ?? null);
       if (message?.type === 'preview-log') setLogs(items => [...items, message].slice(-100));
       if (message?.type === 'preview-element' && inspecting) setElement(message);
+      if (message?.type === 'preview-size') setContentHeight(message.height);
     };
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
   }, [inspecting]);
+
+  useEffect(() => {
+    if (!pane.current) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      // A hidden tab measures 0. Keep the last real size.
+      if (width && height) setPaneSize({ width, height });
+    });
+    observer.observe(pane.current);
+    return () => observer.disconnect();
+  }, []);
 
   function selectTab(next: Tab) {
     setTab(next);
@@ -54,6 +70,7 @@ export function WorkspaceModules({ files, editor, findings, report }: {
 
   function clearOutput() {
     setLoaded(false);
+    setContentHeight(previewHeight);
     setLogs([]);
     setElement(null);
     setInspecting(false);
@@ -116,14 +133,17 @@ export function WorkspaceModules({ files, editor, findings, report }: {
         </div>}
         <div className="preview-body">
           <div className="preview-canvas">
-            <div className="preview-frame">
+            <div className="preview-frame" ref={pane}>
               {preview
-                ? <iframe ref={frame} key={preview.revision} title="Isolated app preview" sandbox="allow-scripts"
-                  referrerPolicy="no-referrer" srcDoc={preview.document} onLoad={() => setLoaded(true)} />
+                ? <div className="preview-fit" style={{ width: previewWidth * scale, height: contentHeight * scale }}>
+                  <iframe ref={frame} key={preview.revision} title="Isolated app preview" sandbox="allow-scripts"
+                    referrerPolicy="no-referrer" srcDoc={preview.document} onLoad={() => setLoaded(true)}
+                    style={{ width: previewWidth, height: contentHeight, transform: `scale(${scale})` }} />
+                </div>
                 : <div className="preview-empty"><p>Run the code to see what your app does.</p>
                   <button type="button" onClick={run}>Run preview</button></div>}
             </div>
-            {preview && <p className="preview-width">Scroll sideways when the preview is clipped.</p>}
+            {preview && <p className="preview-width">Scaled to {Math.round(scale * 100)}% to fit</p>}
           </div>
           {(inspecting || element) && <section className="inspector-results" aria-label="Element inspector">
             {element ? <>

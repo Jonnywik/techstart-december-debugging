@@ -8,7 +8,7 @@
 </head>
 <body>
   <main class="pos">
-    <header><p class="eyebrow">KapeSTART</p><h1>Point of Sale</h1><p>Build a fresh order, one cup at a time.</p></header>
+    <header><svg class="art" viewBox="0 0 240 180" aria-hidden="true" focusable="false"><path d="M128 12c47-4 94 27 95 76 2 52-37 82-94 82-55 0-101-23-99-77 2-48 49-77 98-81z" fill="#2c6b57"/><circle cx="188" cy="46" r="23" fill="#ffb83d"/><g fill="none" stroke="#fff6e8" stroke-width="5" stroke-linecap="round"><path class="steam" d="M96 68c-14-13 12-22-1-40"/><path class="steam s2" d="M120 64c-14-14 13-25 0-46"/><path class="steam s3" d="M144 68c-13-12 11-21-1-37"/></g><ellipse cx="118" cy="156" rx="82" ry="13" fill="#143a2f"/><ellipse cx="118" cy="150" rx="76" ry="12" fill="#f4e4cf"/><path d="M169 94h9c25 0 22 38-12 39" fill="none" stroke="#fff6e8" stroke-width="10" stroke-linecap="round"/><path d="M64 80h110v26c0 29-23 46-50 46h-10c-27 0-50-17-50-46z" fill="#fff6e8"/><path d="M66 112h106c-2 7-5 12-9 17H75c-4-5-7-10-9-17z" fill="#ffb83d"/><ellipse cx="119" cy="80" rx="55" ry="12" fill="#e9d3bb"/><ellipse cx="119" cy="81" rx="47" ry="8" fill="#6a3a22"/><path d="M119 87c-22-6-12-14 0-8 12-6 22 2 0 8z" fill="#e8c39a"/><g transform="translate(34 48) rotate(34) scale(1)"><g class="bob"><ellipse rx="9" ry="13" fill="#8a5232"/><path d="M1-12C-6-5 6 4-1 12" fill="none" stroke="#2a160e" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(214 122) rotate(-38) scale(0.9)"><g class="bob b2"><ellipse rx="9" ry="13" fill="#8a5232"/><path d="M1-12C-6-5 6 4-1 12" fill="none" stroke="#2a160e" stroke-width="2.4" stroke-linecap="round"/></g></g><g transform="translate(40 142) rotate(68) scale(0.75)"><g class="bob b3"><ellipse rx="9" ry="13" fill="#8a5232"/><path d="M1-12C-6-5 6 4-1 12" fill="none" stroke="#2a160e" stroke-width="2.4" stroke-linecap="round"/></g></g></svg><p class="eyebrow">KapeSTART</p><h1>Point of Sale</h1><p>Build a fresh order, one cup at a time.</p></header>
     <section class="panel builder" aria-labelledby="build-title">
       <h2 id="build-title">New drink</h2>
       <label>Drink<select id="drink"><option value="">Choose a drink</option><option value="Americano">Americano - &#8369;100</option><option value="Latte">Latte - &#8369;130</option><option value="Mocha">Mocha - &#8369;150</option></select></label>
@@ -17,7 +17,7 @@
       <button id="add" type="button">Add to Order</button>
     </section>
     <section class="panel receipt" aria-labelledby="order-title">
-      <div class="receipt-head"><div><h2 id="order-title">Order list</h2></div><span class="cup">&#9749;</span></div>
+      <div class="receipt-head"><div><h2 id="order-title">Order list</h2></div><span class="cup" aria-hidden="true"><svg viewBox="0 0 48 56" focusable="false"><path d="M29 18 36 2h8" fill="none" stroke="#1f4f41" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 18h32l-4 34H12z" fill="#fff" stroke="#2a160e" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 28h26l-3 22H14z" fill="#a9673f"/><path d="M11 28h26l-1 7c-8 5-16-4-24 1z" fill="#e8c39a"/><g fill="#fff" opacity=".75"><rect x="17" y="37" width="7" height="7" rx="1.5" transform="rotate(-14 20 40)"/><rect x="26" y="40" width="6" height="6" rx="1.5" transform="rotate(18 29 43)"/></g><path d="M6 18h36" stroke="#2a160e" stroke-width="3" stroke-linecap="round"/></svg></span></div>
       <ul id="items" aria-live="polite"></ul>
       <div class="total"><span>Running total</span><strong id="total">&#8369;0</strong></div>
     </section>

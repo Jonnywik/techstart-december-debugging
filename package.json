@@ -7,6 +7,7 @@
     "build": "vite build",
     "start": "node src/server/main.ts",
     "pilot": "node src/server/main.ts --pilot",
+    "event": "node src/server/main.ts --event",
     "check:content": "node tools/validate-tier.mjs 1 && node tools/validate-tier.mjs 2 && node tools/validate-tier.mjs 3",
     "test": "node --test tests/server*.test.ts tests/client*.test.ts"
   },

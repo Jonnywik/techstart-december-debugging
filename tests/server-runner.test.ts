@@ -1,12 +1,45 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { grade, loadPilot, validateJob, validateResult } from '../src/server/runner/index.ts';
+import { grade, loadPilot, loadRound, validateJob, validateResult } from '../src/server/runner/index.ts';
+import { ROUNDS, type Tier } from '../src/shared/rounds.ts';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+
+test('all authored packs expose only public metadata and load protected grading', { skip: process.env.TRUSTED_RUNNER_TEST !== '1' }, async () => {
+  for (const tier of [1, 2, 3] as Tier[]) for (const round of ROUNDS) {
+    const pack = await loadRound(tier, round.id, 'missing');
+    assert.equal(pack.public.id, `t${tier}-${round.id}`);
+    assert.equal(pack.public.tier, tier);
+    assert.equal(pack.public.round, Number(round.id[1]));
+    assert.equal(pack.public.bugCount, round.bugCount);
+    assert.equal(pack.public.mode, tier === 1 ? (round.id === 'r4' || round.id === 'r5' ? 'guided' : 'identify') : 'code');
+    assert.deepEqual(Object.keys(pack.public).sort(), (tier === 1 ? ['id', 'tier', 'round', 'app', 'mode', 'bugCount', 'brief', 'starter', 'targets', 'symptoms'] : ['id', 'tier', 'round', 'app', 'mode', 'bugCount', 'brief', 'starter']).sort());
+    assert.deepEqual(Object.keys(pack.public.starter).sort(), ['css', 'html', 'js']);
+    for (const target of pack.public.targets ?? []) assert.deepEqual(Object.keys(target).sort(), ['id', 'label', 'selector']);
+    assert.equal(pack.private.criteria.length, round.bugCount);
+    if (tier === 1) {
+      for (const criterion of pack.private.criteria) {
+        assert.equal(pack.private.match(criterion.targetId as string, criterion.symptom as string)?.id, criterion.id);
+        for (const clue of criterion.clue ?? []) assert.equal(JSON.stringify(pack.public).includes(clue), false);
+      }
+      assert.equal(pack.private.match('not-a-target', 'not-a-symptom'), undefined);
+      await assert.rejects(pack.private.grade(pack.public.starter));
+    }
+  }
+});
+
+test('runner accepts three and four checks and bounds results to job size', () => {
+  const files = { html: '', css: '', js: '' };
+  for (const count of [3, 4]) {
+    assert.doesNotThrow(() => validateJob(files, Array(count).fill('return true;')));
+    assert.equal(validateResult(String(count), count), count);
+    assert.throws(() => validateResult(String(count + 1), count));
+  }
+});
 
 test('runner rejects malformed and oversized jobs and results', () => {
   const files = { html: '<p>ok</p>', css: '', js: '' };

@@ -4,6 +4,8 @@
 
 For website development and rehearsal, start with the [website implementation plan](WEBSITE_IMPLEMENTATION_PLAN.md).
 
+See the [Hands-On Activity Plan](HANDS_ON_PLAN.md) for the 60-minute workshop, Azure hosting, and tier problem sets.
+
 ## Local demo
 
 Run `npm install` and `npm run dev` with Node.js 26. For the built site, run `npm run build` followed by `npm start`.
@@ -18,3 +20,9 @@ Created in [T3 Code](https://t3.codes).
 Build the frontend and the isolated grader with `npm run build` and `docker build -t techstart-grader:local src/server/runner`. Docker Desktop must be running Linux containers. Place the verified Playwright v1.64.1 seccomp profile at `%TEMP%/techstart-playwright-v1.64.1-seccomp.json`, or set `PILOT_SECCOMP_PROFILE` to its path. The runner verifies its SHA-256 before each job.
 
 In PowerShell, set `$env:PILOT_OPENS_AT='2026-12-19T07:10:00Z'` and `$env:PILOT_LOCKS_AT='2026-12-19T08:05:00Z'`, then run `npm run pilot`. Set these UTC timestamps for the rehearsal when running outside the event. The pilot uses `private/runtime/pilot.sqlite`; `DEBUG_DB_PATH` overrides it. The normal `npm run dev` and `npm start` remain synthetic. Keep the private organizer key in its existing `private/tier2/r1-kapestart-pos/key.json` location. The trusted local fixture check is `$env:TRUSTED_RUNNER_TEST='1'; node --test tests/server-runner.test.ts`.
+
+## Local all-tier event
+
+Build the app and Docker grader as above. Use the organizer's private keys for all 15 exercises and the private `guided-checks.json` files for Tier 1 Rounds 4 and 5. Run `npm run event`. It uses the December 19 schedule and stores state in `private/runtime/event.sqlite` by default. For a local rehearsal, set `EVENT_R1_OPENS_AT` to a UTC timestamp and use a separate database through `DEBUG_DB_PATH`. Rounds open relative to Round 1 and lock 55 minutes after it opens.
+
+Use `/host` to create teams, start a team with three ready members, record eligible fallback work or penalties, and export private results. Use `/projection` from the signed-in facilitator session to show the per-tier leaderboard. The standard `npm test` suite runs without organizer files. Set `TRUSTED_RUNNER_TEST=1` for the private exercise and Docker grading checks.

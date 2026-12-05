@@ -1,0 +1,59 @@
+DEBUG DETECTIVES · OFFLINE SUBMISSION INTAKE
+
+Save this worksheet before the workshop. Agree on an approved staff-controlled backup channel independent of the workshop site. Record receipt in that channel even if the site and facilitator dashboard are down.
+
+INCIDENT
+Declared by
+Start time and timezone
+Affected teams or rounds
+Backup channel
+Resolved by and at
+
+INTAKE RECORD (one per attempt)
+Unique backup reference or message ID
+Team label and tier
+Round number
+Receipt timestamp with timezone
+Receipt evidence reference
+Received by
+Case Report
+  Identification rounds: location, symptom, expected behavior, actual behavior
+  Coding or guided rounds: cause, fix, prevention
+Submitted work
+  Identification rounds: selected location and symptom pairs
+  Coding or guided rounds: attach the submitted index.html, style.css and script.js
+Verified receipt or accuracy-only eligibility
+Reason for eligibility
+Facilitator intake result and recorded submission ID
+Reconciled by and at
+
+RECOVERY
+1. Have the event lead announce the approved backup channel and original cutoff. Collect submissions there while the workshop site is unavailable.
+2. Use the timestamp recorded by the backup channel as receipt evidence. Keep the original report and work together. Keep any organizer data in staff-controlled storage.
+3. When the site returns, open the affected team and round, then open Fallback intake. Enter the verified receipt time if it was within the scheduled window. When the time cannot be verified, use accuracy-only intake if the event lead confirmed eligibility.
+4. Record the submission ID and confirm which attempt counts in Submission history. Resolve the incident after reconciliation. Review pending and failed grades and confirm the leaderboard snapshot before the reveal.
+
+OPTIONAL JSON QUEUE IMPORT
+Save multiple records as one JSON array for the facilitator's fallback queue. Each object carries the fields from one intake record.
+
+Team and receipt fields
+  teamId: team reference from Event controls
+  roundId: "r1", "r2", "r3", "r4", or "r5"
+  requestId: unique backup reference of at most 100 characters
+  reason: staff eligibility decision and receipt evidence reference
+  verified: true only for receipts supported by evidence
+  receivedAt: verified receipt in ISO 8601 UTC, for example "2026-12-19T07:20:00Z"
+  eligible: true when the event lead approves accuracy-only intake
+
+Work for identification rounds
+  report: object with location, symptom, expected, and actual text
+  findings: array of objects with targetId and symptom
+
+Work for coding or guided rounds
+  report: object with cause, fix, and prevention text
+  files: object with html, css, and js strings
+
+Retain the original queue file in staff-controlled storage. Use the same requestId if you reload a partially reconciled queue.
+
+DISPUTES
+Record the team, tier, round, submission ID if available, evidence reference, and reason. Escalate placement disputes after a team starts and any requests to change the deadline to the event lead. Retain the original attempts and clarify whether a correction requires a new published snapshot.

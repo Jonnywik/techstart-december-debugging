@@ -5,9 +5,9 @@ for await (const chunk of process.stdin) {
   input += chunk;
   if (input.length > 500000) process.exit(1);
 }
-const { files, checks } = JSON.parse(input);
+const { files, checks, detailed } = JSON.parse(input);
 const browser = await chromium.launch({ headless: true, chromiumSandbox: true });
-let correct = 0;
+const verdicts = [];
 try {
   for (const check of checks) {
     const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, serviceWorkers: 'block', reducedMotion: 'reduce' });
@@ -23,8 +23,9 @@ try {
       const tree = await session.send('Page.getFrameTree');
       const { executionContextId } = await session.send('Page.createIsolatedWorld', { frameId: tree.frameTree.frame.id, worldName: 'private-check' });
       const result = await session.send('Runtime.evaluate', { expression: `(async () => { ${check}\n})()`, contextId: executionContextId, awaitPromise: true, returnByValue: true });
-      if (!result.exceptionDetails && result.result.value === true) correct++;
+      const value = result.result.value;
+      verdicts.push(result.exceptionDetails ? 'incorrect' : typeof value !== 'boolean' ? 'error' : value ? 'passed' : 'incorrect');
     } finally { await page.close(); }
   }
-  process.stdout.write(String(correct));
+  process.stdout.write(detailed ? JSON.stringify(verdicts) : String(verdicts.filter(verdict => verdict === 'passed').length));
 } finally { await browser.close(); }

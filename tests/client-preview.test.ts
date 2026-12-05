@@ -41,11 +41,29 @@ test('preview size reports are validated and clamped', () => {
   assert.equal(read(900, frame, 'https://example.com'), null);
 });
 
-test('the preview scales to fit the pane, never enlarging or shrinking below 35%', () => {
+test('auto-fit keeps the entire preview visible without upscaling', () => {
   assert.equal(preview.previewScale(2000, 1000, 768), 1);
   assert.equal(preview.previewScale(512, 1000, 768), 0.5);
   assert.equal(preview.previewScale(1024, 576, 1152), 0.5);
-  assert.equal(preview.previewScale(1024, 310, 4000), 0.35);
+  assert.equal(preview.previewScale(1024, 310, 4000), 0.0775);
+  assert.equal(preview.previewScale(256, 600, 768), 0.25);
+});
+
+test('zoom buttons jump to the next preset from a preset, custom value, or Fit', () => {
+  assert.equal(preview.stepPreviewZoom(100, 'in'), 125);
+  assert.equal(preview.stepPreviewZoom(100, 'out'), 75);
+  assert.equal(preview.stepPreviewZoom(83.5, 'in'), 100);
+  assert.equal(preview.stepPreviewZoom(83.5, 'out'), 75);
+  assert.equal(preview.stepPreviewZoom(24, 'in'), 25);
+  assert.equal(preview.stepPreviewZoom(25, 'out'), undefined);
+  assert.equal(preview.stepPreviewZoom(200, 'in'), undefined);
+});
+
+test('custom preview zoom preserves valid percentages and clamps to the zoom range', () => {
+  assert.equal(preview.parsePreviewZoom('83.5'), 83.5);
+  assert.equal(preview.parsePreviewZoom('4'), 25);
+  assert.equal(preview.parsePreviewZoom('240'), 200);
+  for (const value of ['', ' ', 'invalid', 'Infinity']) assert.equal(preview.parsePreviewZoom(value), undefined);
 });
 
 test('vh units stay pinned to the 768px viewport', () => {

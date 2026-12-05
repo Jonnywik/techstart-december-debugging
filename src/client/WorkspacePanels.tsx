@@ -98,11 +98,12 @@ export function EditorPanel({ draft, file, driver, locked, identify, busy, versi
   </section>;
 }
 
-export function DriverHandoff({ teammates, target, busy, dirty, onTarget, onPass }: {
+export function DriverHandoff({ teammates, target, busy, dirty, dirtyMessage, onTarget, onPass }: {
   teammates: Participant[];
   target: string;
   busy: boolean;
   dirty: boolean;
+  dirtyMessage?: ReactNode;
   onTarget: (target: string) => void;
   onPass: () => void;
 }) {
@@ -116,13 +117,14 @@ export function DriverHandoff({ teammates, target, busy, dirty, onTarget, onPass
       </select></label>
       <button type="button" className="secondary" disabled={busy || !target || dirty} onClick={onPass}>Pass control</button>
     </div>
-    {dirty && <p>Save or resolve your draft changes before passing control.</p>}
+    {dirty && <div>{dirtyMessage ?? <p>Save or resolve your draft changes before passing control.</p>}</div>}
   </details>;
 }
 
-export function ReportPanel({ description, status, disabled, onSubmit, children }: {
+export function ReportPanel({ description, status, disabled, onSubmit, children, replacementWarning }: {
   description: string;
   status?: ReactNode;
+  replacementWarning?: string;
   disabled: boolean;
   onSubmit: (event: FormEvent) => void;
   children: ReactNode;
@@ -135,8 +137,9 @@ export function ReportPanel({ description, status, disabled, onSubmit, children 
     </div>
     <form onSubmit={onSubmit}>
       {children}
+      {status && replacementWarning && <p>{replacementWarning}</p>}
       <button type="submit" className={status ? 'secondary' : undefined} disabled={disabled}>
-        {status ? 'Update report' : 'Submit Case Report'}
+        {status ? replacementWarning ? 'Replace submission' : 'Update report' : 'Submit Case Report'}
       </button>
     </form>
   </section>;

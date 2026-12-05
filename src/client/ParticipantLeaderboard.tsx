@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { LeaderboardEntry } from '../shared/event';
-import { leaderboardPoints } from './LeaderboardTable';
 import { lobbyAvatarImage } from './WorkshopScreens';
 
 const refreshMs = 4 * 60 * 1000;
 const time = new Intl.DateTimeFormat('en-PH', { timeStyle: 'short' });
+const leaderboardPoints = new Intl.NumberFormat('en-PH', { maximumFractionDigits: 0 });
 
 export function ParticipantLeaderboard({ tier, load }: {
   tier: number;

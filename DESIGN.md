@@ -9,7 +9,7 @@ The supplied join mockup adds the December detective and waiting-room atmosphere
 | Join | Place the illustrated event identity beside a white sign-in panel. Stack them on narrow screens and keep all three form labels visible. |
 | Lobby | Keep the real roster and ready count beside a small illustrated waiting panel. Highlight the participant’s own row and expose the ready toggle. |
 | Workspace | Place the case brief and timing above the Editor, Preview / Output, and Case Report tabs. Keep the console with the code and the inspector with the preview. List current, submitted, and locked problem sets in the collapsible sidebar alongside clues and the Tier 1 learning guide. |
-| Facilitator | Group searchable teams by readiness and grading status in Manage teams. Use Live monitor to compare readiness, round submissions, and latest submission times across teams. Keep team setup and event operations alongside the management list. |
+| Facilitator | Use a pale blue status strip for the workshop clock, next deadline, and last refresh. Show the searchable directory beside team details and give the details their own screen on mobile. Keep Live monitor, Event controls, and Leaderboards full width. Use solid surfaces and pair every status color with text. |
 | Projection | Use a legible results table with the API’s rank, tier, score and completion data. |
 
 Treat decorative motion as optional and respect reduced-motion settings. Keep the form, workspace navigation, and facilitator controls keyboard accessible.

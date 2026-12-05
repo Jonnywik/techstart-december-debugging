@@ -26,7 +26,12 @@ test('host controls, safe projection, seat limit and round boundaries', async ()
     const created = await call('/api/host/teams', { label: 'Alpha', tier: 2 }, host.cookie);
     assert.equal(created.status, 200); assert.ok(created.data.code.length >= 12);
     const { id, code } = created.data;
+    const codePath = `/api/host/code?teamId=${encodeURIComponent(id)}`;
     const a = await joinTeam(code, 'a'); const b = await joinTeam(code, 'b');
+    assert.equal((await call(codePath)).status, 401);
+    assert.equal((await call(codePath, undefined, a.cookie)).status, 401);
+    assert.deepEqual((await call(codePath, undefined, host.cookie)).data, { code });
+    assert.equal(JSON.stringify((await call('/api/host', undefined, host.cookie)).data).includes(code), false);
     assert.equal(a.data.round.status, 'before-open'); assert.equal(a.data.round.opensAt, pilot.opensAt.toISOString());
     now = pilot.opensAt; assert.equal((await call('/api/state', undefined, a.cookie)).data.round.status, 'open');
     now = pilot.locksAt; assert.equal((await call('/api/state', undefined, a.cookie)).data.round.status, 'locked');
@@ -41,6 +46,7 @@ test('host controls, safe projection, seat limit and round boundaries', async ()
     assert.equal((await call('/api/host/seat', { teamId: id, participantId: c.data.me.id }, host.cookie)).status, 200);
     const rotated = await call('/api/host/code', { teamId: id }, host.cookie);
     assert.equal(rotated.status, 200); assert.notEqual(rotated.data.code, code);
+    assert.deepEqual((await call(codePath, undefined, host.cookie)).data, { code: rotated.data.code });
     assert.equal((await joinTeam(code, 'old')).status, 404);
     assert.equal((await call('/api/state', undefined, a.cookie)).status, 200);
     const outsider = await joinTeam('TECHSTART-DEMO', 'outside');

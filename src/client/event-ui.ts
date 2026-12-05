@@ -1,5 +1,6 @@
 ﻿import type { CodeFiles, EventFinding, EventReport } from '../shared/event.ts';
 import type { RoundId, RoundMode } from '../shared/rounds.ts';
+export const clearConnectionError = (message: string) => message.startsWith('Connection issue: ') ? '' : message;
 
 export const eventStatePath = (roundId: RoundId) => `/api/state?roundId=${roundId}`;
 export function eventSessionExpired(error: unknown): boolean {

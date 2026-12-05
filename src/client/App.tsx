@@ -1,24 +1,27 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { EventWorkspace } from './EventWorkspace';
+import { clearConnectionError } from './event-ui';
 import { DriverHandoff, EditorPanel, ReportPanel, WorkspaceBrief, WorkspaceFrame, WorkspaceSidebar } from './WorkspacePanels';
 import { WorkspaceModules } from './WorkspaceModules';
 import { JoinScreen, TeamLobby, WorkshopBackdrop } from './WorkshopScreens';
 import { PolicyPage } from './PolicyPage';
 import startMark from './media/start-logo.webp';
-import type { EventState, LeaderboardEntry } from '../shared/event';
-import { LeaderboardTable } from './LeaderboardTable';
+import type { EventState } from '../shared/event';
+import { LeaderboardResults, type PracticeResult, type PublicResult } from './LeaderboardTable';
 import type { CodeFiles, Submission, TeamState } from '../shared/event';
 import { reconcileDraft, type LocalDraft } from './draft';
 import { createRefreshGate } from './refresh';
 import { requestForPayload, submissionSnapshot } from './submission';
-import { groupHostTeams, type HostTeam, type HostTeamGroups } from './host-ui';
+import { groupHostTeams, hostTime, type HostAction, type HostAttemptHistory, type HostAuditEntry, type HostSnapshot, type HostSubmissionView, type HostTeam, type HostTeamGroups, type LeaderboardSort } from './host-ui';
 import { HostMonitor, HostTeamFilters, type HostFilters } from './HostMonitor';
+import { HostTeamDetail, type IntakeDraft } from './HostTeamDetail';
+import { createHostDraftStore } from './host-drafts';
+import { HostOperations } from './HostOperations';
 
-type TeamCode = { code: string; label: string; teamId?: string };
-type HostAction = (path: string, body: unknown, codeFor?: Omit<TeamCode, 'code'>) => Promise<void>;
+type TeamCode = { code: string; teamId: string };
 class ApiError extends Error { constructor(message: string, public status: number) { super(message); } }
 async function api<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const response = await fetch(path, body === undefined ? { signal: AbortSignal.timeout(15_000) } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await response.json();
   if (!response.ok) throw new ApiError(data.error || 'Request failed', response.status);
   return data as T;
@@ -26,7 +29,6 @@ async function api<T>(path: string, body?: unknown): Promise<T> {
 const when = (date: string) => `${new Date(date).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'medium', timeZone: 'Asia/Manila' })} PHT`;
 const pointFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
 const roundStatus = (round: Pick<TeamState['round'], 'status' | 'opensAt' | 'locksAt'>) => round.status === 'locked' ? 'Locked' : round.status === 'before-open' && round.opensAt ? `Opens ${when(round.opensAt)}` : round.locksAt ? `Open until ${when(round.locksAt)}` : 'Open';
-const clearConnectionError = (message: string) => message.startsWith('Connection issue: ') ? '' : message;
 
 function usePolling(refresh: () => Promise<void>, active: boolean, cancelRead: () => void) {
   useEffect(() => {
@@ -70,249 +72,255 @@ function Header({ view = 'workspace' }: { view?: 'join' | 'workspace' | 'host' }
     </nav>
   </header>;
 }
-function TeamCodeNotice({ issued }: { issued: TeamCode }) {
-  return <p className="notice host-code" role="status">
-    <span>Team code for {issued.label}. Share privately.</span>
-    <strong>{issued.code}</strong>
-  </p>;
-}
+const readTeamCode = (teamId: string) => api<{ code: string }>(`/api/host/code?teamId=${encodeURIComponent(teamId)}`);
+const readAttempts = (teamId: string, roundId: string) => api<HostAttemptHistory>(`/api/host/attempts?teamId=${encodeURIComponent(teamId)}&roundId=${encodeURIComponent(roundId)}`);
+const readSubmission = (id: string) => api<HostSubmissionView>(`/api/host/submission?id=${encodeURIComponent(id)}`);
+const readAudit = () => api<{ entries: HostAuditEntry[] }>('/api/host/audit');
 
-function HostTeamSettings({ team, action, issuedCode }: { team: HostTeam; action: HostAction; issuedCode: TeamCode | null }) {
-  const [memberId, setMemberId] = useState('');
-  const member = team.members.find(participant => participant.id === memberId);
-
-  return <details className="host-team-settings">
-    <summary>Team settings</summary>
-    <div className="host-team-settings-body">
-      <div className="host-code-controls">
-        <strong>Join code</strong>
-        <button type="button" className="secondary host-action"
-          onClick={() => void action('/api/host/code', { teamId: team.id }, { teamId: team.id, label: team.label })}>
-          Replace code
-        </button>
-      </div>
-      {issuedCode?.teamId === team.id && <TeamCodeNotice issued={issuedCode} />}
-      {team.members.length > 0 && <div className="host-member-controls">
-        <label>Participant<select value={member?.id ?? ''} onChange={event => setMemberId(event.target.value)}>
-          <option value="">Choose a participant</option>
-          {team.members.map(participant => <option key={participant.id} value={participant.id}>
-            {participant.name}{participant.id === team.driverId ? ' (driver)' : ''}
-          </option>)}
-        </select></label>
-        <div className="host-member-actions">
-          <button type="button" className="secondary host-action" disabled={!member || member.id === team.driverId} onClick={() => {
-            if (member) void action('/api/host/driver', { teamId: team.id, participantId: member.id });
-          }}>Make driver</button>
-          <button type="button" className="secondary host-action host-remove-seat" disabled={!member} onClick={() => {
-            if (member && window.confirm(`Remove ${member.name}'s seat? Their session will end.`)) {
-              void action('/api/host/seat', { teamId: team.id, participantId: member.id });
-            }
-          }}>Remove seat</button>
-        </div>
-      </div>}
-    </div>
-  </details>;
-}
-
-function HostTeams({ groups, total, filters, expanded, setExpanded, action, issuedCode }: {
+function HostTeamList({ groups, filters, selectedId, onSelect, status, onStatus, onStart, busy, children }: {
   groups: HostTeamGroups;
-  total: number;
   filters: HostFilters;
-  expanded: string | null;
-  setExpanded: (id: string | null) => void;
-  action: HostAction;
-  issuedCode: TeamCode | null;
+  selectedId?: string;
+  onSelect: (id: string) => void;
+  status: string;
+  onStatus: (status: string) => void;
+  onStart: (team: HostTeam) => void;
+  busy: boolean;
+  children: ReactNode;
 }) {
-  const visible = groups.reduce((count, group) => count + group.teams.length, 0);
-
+  const visible = groups.filter(group => status === 'all' || status === group.id);
   return <section className="card host-teams" aria-labelledby="host-team-list-title">
-    <div className="section-head host-list-heading">
-      <h2 id="host-team-list-title">Teams</h2>
-      <span className="host-team-count" role="status">{visible === total ? total : `${visible} of ${total}`} teams</span>
-    </div>
+    <h2 id="host-team-list-title" tabIndex={-1}>Teams</h2>
+    {children}
     <HostTeamFilters {...filters} />
-    {visible === 0 && <div className="host-empty">
-      <p>{total ? 'No teams match these filters.' : 'Create a team to get started.'}</p>
-      {total > 0 && <button type="button" className="secondary" onClick={() => { filters.onQuery(''); filters.onTier('all'); }}>Clear filters</button>}
+    <fieldset className="host-toggle host-team-status"><legend className="workspace-sr-only">Filter by status</legend>
+      {Object.entries({ all: 'All', ready: 'Ready', review: 'Review', waiting: 'Waiting', started: 'Started' }).map(([value, label]) => <button key={value} type="button" className="secondary"
+        aria-pressed={status === value} onClick={() => onStatus(value)}>{label}</button>)}
+    </fieldset>
+    {visible.length === 0 && <div className="host-empty">
+      <p>No teams match these filters.</p>
+      <button type="button" className="secondary" onClick={() => {
+        filters.onQuery(''); filters.onTier('all'); onStatus('all');
+      }}>Clear filters</button>
     </div>}
-    {groups.map(group => <section className="host-team-group" key={group.id} aria-labelledby={`host-group-${group.id}`}>
+    {visible.map(group => <section className="host-team-group" key={group.id} aria-labelledby={`host-group-${group.id}`}>
       <h3 id={`host-group-${group.id}`}>{group.label} <span className="host-group-count">{group.teams.length}</span></h3>
-      {group.teams.map(({ team, ready, submitted, failed }) => {
-        const open = expanded === team.id;
-        const detailsId = `host-team-details-${team.id}`;
-        return <article className="host-team" key={team.id}>
-          <div className="host-team-row">
-            <h4>
-              <button type="button" className="secondary host-team-toggle" id={`host-team-toggle-${team.id}`} aria-expanded={open} aria-controls={detailsId}
-                onClick={() => setExpanded(open ? null : team.id)}>
-                <span className="host-team-name">{team.label}</span>
-                <span className="host-team-meta">Tier {team.tier} · {team.members.length ? `${ready}/${team.members.length} ready` : 'No participants'}
-                  {team.started && team.rounds && ` · ${submitted}/${team.rounds.length} rounds submitted`}
-                  {group.id === 'waiting' && ` · ${3 - ready} more to start`}
-                  {failed > 0 && <span className="host-review"> · {failed} grading {failed === 1 ? 'issue' : 'issues'}</span>}
-                </span>
-              </button>
-            </h4>
-            {group.id === 'ready' && <button type="button" className="host-action"
-              onClick={() => void action('/api/host/start', { teamId: team.id })}>Start team</button>}
-          </div>
-          <div className="host-team-body" id={detailsId} hidden={!open}>
-            <HostTeamSettings team={team} action={action} issuedCode={issuedCode} />
-            <h5>Roster</h5>
-            {team.members.length > 0 ? <ul className="members">{team.members.map(member => <li key={member.id}>
-              <span>{member.name}{member.id === team.driverId && ' · Driver'}</span>
-              <span className={member.ready ? 'pill ready' : 'pill neutral'}>{member.ready ? 'Ready' : 'Not ready'}</span>
-            </li>)}</ul> : <p>No participants have joined.</p>}
-            <details open={group.id === 'review' ? true : undefined}>
-              <summary>{team.rounds ? 'Round submissions' : 'Submission'}</summary>
-              {team.rounds ? <ul className="round-results">{team.rounds.map(round => <li key={round.id}>
-                <strong>Round {round.id.slice(1)}</strong><Status submission={round.selected} /><small>Penalty {round.penalty}</small>
-                {round.selected?.status === 'failed' && <button type="button" className="secondary host-action" onClick={() => void action('/api/host/retry', { submissionId: round.selected?.id })}>Retry grading</button>}
-              </li>)}</ul> : <>
-                <p><Status submission={team.latestSubmission} /></p>
-                {team.latestSubmission?.status === 'failed' && <button type="button" className="secondary host-action" onClick={() => void action('/api/host/retry', { submissionId: team.latestSubmission?.id })}>Retry grading</button>}
-              </>}
-            </details>
-          </div>
-        </article>;
-      })}
+      {group.teams.map(({ team, ready, submitted, latest }) => <div className="host-team host-team-row" key={team.id}>
+        <button type="button" className="secondary host-team-toggle" id={`host-team-toggle-${team.id}`}
+          aria-current={selectedId === team.id ? 'true' : undefined} onClick={() => onSelect(team.id)}>
+          <span className="host-team-name">{team.label}</span>
+          <span className="host-team-meta">Tier {team.tier} · {ready}/{team.members.length} ready
+            {team.rounds && ` · ${submitted}/${team.rounds.length} submitted`}</span>
+          {team.started && <span className="host-team-meta">{team.members.find(member => member.id === team.driverId)?.name ?? 'No driver assigned'}{latest && ` · Last submission ${hostTime.format(new Date(latest.submittedAt))} PHT`}</span>}
+        </button>
+        {group.id === 'ready' && <button type="button" className="host-action" disabled={busy}
+          aria-label={`Start team ${team.label}`} onClick={() => onStart(team)}>Start</button>}
+      </div>)}
     </section>)}
   </section>;
 }
 
-const hostTabs = [{ id: 'manage', label: 'Manage teams' }, { id: 'monitor', label: 'Live monitor' }] as const;
+const hostTabs = [
+  { id: 'teams', label: 'Teams' },
+  { id: 'monitor', label: 'Live monitor' },
+  { id: 'operations', label: 'Event controls' },
+  { id: 'leaderboards', label: 'Leaderboards' },
+] as const;
 type HostTab = (typeof hostTabs)[number]['id'];
+type HostLocation = { tab: HostTab; teamId: string | null; roundId: string | null };
+
+function readHostLocation(): HostLocation {
+  const params = new URLSearchParams(location.search);
+  const tab = hostTabs.find(item => item.id === params.get('view'))?.id ?? 'teams';
+  return { tab, teamId: params.get('team'), roundId: params.get('round') };
+}
 
 function Host() {
-  const [teams, setTeams] = useState<HostTeam[] | null>(null); const [secret, setSecret] = useState(''); const [error, setError] = useState('');
+  const [intakeDrafts] = useState(createHostDraftStore<IntakeDraft>);
+  const [snapshot, setSnapshot] = useState<HostSnapshot | null>(null);
+  const [secret, setSecret] = useState('');
+  const [warning, setWarning] = useState('');
+  const [feedback, setFeedback] = useState('');
   const [checkingSession, setCheckingSession] = useState(true);
-  const [label, setLabel] = useState(''); const [issuedCode, setIssuedCode] = useState<TeamCode | null>(null); const [tier, setTier] = useState(2);
-  const [eventMode, setEventMode] = useState(false); const [feedback, setFeedback] = useState('');
-  const [completion, setCompletion] = useState<{ teams: number; completed: number }>();
-  const [tab, setTab] = useState<HostTab>('manage');
+  const [busy, setBusy] = useState(false);
+  const [issuedCode, setIssuedCode] = useState<TeamCode | null>(null);
+  const [{ tab, teamId, roundId }, setHostLocation] = useState(readHostLocation);
   const [teamQuery, setTeamQuery] = useState('');
   const [teamTier, setTeamTier] = useState('all');
-  const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
+  const [teamStatus, setTeamStatus] = useState('all');
+  const [createTier, setCreateTier] = useState(2);
+  const [leaderboardTier, setLeaderboardTier] = useState('all');
+  const [leaderboardQuery, setLeaderboardQuery] = useState('');
+  const [leaderboardSort, setLeaderboardSort] = useState<LeaderboardSort>('rank');
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const tabList = useRef<HTMLDivElement>(null);
   const [gate] = useState(createRefreshGate);
+  const tabList = useRef<HTMLDivElement>(null);
   const refresh = useCallback(async () => {
     const finish = gate.beginRead();
     if (!finish) return;
     try {
-      const data = await api<{ teams: HostTeam[]; demo: boolean; completion?: { teams: number; completed: number } }>('/api/host');
+      const data = await api<HostSnapshot>('/api/host');
       if (!finish()) return;
-      setTeams(data.teams);
-      setEventMode(!data.demo);
-      setCompletion(data.completion);
+      setSnapshot(data);
       setUpdatedAt(new Date());
-      setError(clearConnectionError);
+      setWarning('');
     } catch (err) {
       if (!finish()) return;
-      if (err instanceof ApiError && err.status === 401) { setTeams(null); setIssuedCode(null); }
-      else setError(`Connection issue: ${(err as Error).message}`);
+      if (err instanceof ApiError && err.status === 401) {
+        intakeDrafts.clear();
+        setSnapshot(null);
+        setIssuedCode(null);
+        setWarning('');
+      } else {
+        setWarning('Could not refresh the facilitator desk. Displayed information may be out of date.');
+      }
     }
     setCheckingSession(false);
-  }, [gate]);
-  usePolling(refresh, teams !== null, gate.cancelRead);
+  }, [gate, intakeDrafts]);
+  usePolling(refresh, snapshot !== null || Boolean(warning), gate.cancelRead);
+  useEffect(() => {
+    const restore = () => setHostLocation(readHostLocation());
+    window.addEventListener('popstate', restore);
+    return () => window.removeEventListener('popstate', restore);
+  }, []);
+
+  function navigate(next: HostLocation) {
+    const url = new URL(location.href);
+    url.searchParams.set('view', next.tab);
+    if (next.teamId) url.searchParams.set('team', next.teamId);
+    else url.searchParams.delete('team');
+    if (next.roundId) url.searchParams.set('round', next.roundId);
+    else url.searchParams.delete('round');
+    if (url.href !== location.href) history.pushState(null, '', url);
+    setHostLocation(next);
+  }
 
   function selectTab(next: HostTab) {
-    setTab(next);
+    navigate({ tab: next, teamId, roundId });
     tabList.current?.querySelector<HTMLButtonElement>(`#host-tab-${next}`)?.focus();
   }
 
   function navigateTabs(event: KeyboardEvent<HTMLDivElement>) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    selectTab(event.key === 'Home' || (event.key !== 'End' && tab === 'monitor') ? 'manage' : 'monitor');
+    const index = hostTabs.findIndex(item => item.id === tab);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? hostTabs.length - 1
+      : (index + (event.key === 'ArrowRight' ? 1 : -1) + hostTabs.length) % hostTabs.length;
+    selectTab(hostTabs[next].id);
   }
 
-  function manageTeam(teamId: string) {
-    setExpandedTeam(teamId);
-    selectTab('manage');
-    requestAnimationFrame(() => document.getElementById(`host-team-toggle-${teamId}`)?.focus());
+  function manageTeam(id: string, round: string | null = null) {
+    setIssuedCode(null);
+    navigate({ tab: 'teams', teamId: id, roundId: round });
+    requestAnimationFrame(() => document.getElementById(round ? `host-round-${round}` : 'host-team-title')?.focus());
   }
 
-  const hostAction: HostAction = async (path, body, codeFor) => {
+  function closeTeam() {
+    setIssuedCode(null);
+    navigate({ tab: 'teams', teamId: null, roundId: null });
+    requestAnimationFrame(() => {
+      const button = document.getElementById(`host-team-toggle-${teamId}`);
+      (button ?? document.getElementById('host-team-list-title'))?.focus();
+    });
+  }
+
+  const hostAction: HostAction = async (path, body) => {
     const finish = gate.beginWrite();
-    if (!finish) return;
-    setError('');
+    if (!finish) throw new Error('Another action is in progress.');
+    setBusy(true);
     try {
-      const result = await api<{ code?: string }>(path, body);
-      if (result.code && codeFor) {
-        setIssuedCode({ ...codeFor, code: result.code });
-        if (!codeFor.teamId) setLabel('');
-      }
-    } catch (err) {
-      setError((err as Error).message);
-      return;
+      return await api<Awaited<ReturnType<HostAction>>>(path, body);
     } finally {
       finish();
+      await refresh();
+      setBusy(false);
     }
-    setSecret('');
-    await refresh();
   };
+
   async function login(event: FormEvent) {
     event.preventDefault();
-    await hostAction('/api/host/login', { secret });
-  }
-  async function intake(event: FormEvent<HTMLFormElement>, path: string) {
-    event.preventDefault();
-    const finish = gate.beginWrite();
-    if (!finish) return;
-    const form = new FormData(event.currentTarget);
+    setFeedback('');
     try {
-      const base = { teamId: form.get('teamId'), roundId: form.get('roundId'), reason: form.get('reason') };
-      const body = path.endsWith('penalty') ? { ...base, amount: Number(form.get('amount')) } : { ...JSON.parse(String(form.get('payload'))), ...base, requestId: form.get('requestId'), verified: form.get('verified') === 'on', eligible: form.get('eligible') === 'on', receivedAt: form.get('receivedAt') };
-      const result = await api<{ id?: string; selectedId?: string; selectionReason?: string }>(path, body);
-      setFeedback(result.id ? `Recorded ${result.id}. Selected ${result.selectedId}: ${result.selectionReason}` : 'Penalty recorded.');
-    } catch (err) {
-      setFeedback(err instanceof Error ? err.message : 'Unable to record.');
-    } finally {
-      finish();
-    }
-    await refresh();
+      await hostAction('/api/host/login', { secret });
+      setSecret('');
+    } catch (error) { setFeedback((error as Error).message); }
   }
-  const groups = teams ? groupHostTeams(teams, teamQuery, teamTier) : [];
+
+  async function createTeam(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const label = String(values.get('label')).trim();
+    setFeedback('');
+    try {
+      const result = await hostAction('/api/host/teams', { label, tier: snapshot?.teams.some(team => team.fixedTier) ? 2 : createTier });
+      form.reset();
+      if (result.id && result.code) {
+        manageTeam(result.id);
+        setIssuedCode({ teamId: result.id, code: result.code });
+      }
+    } catch (error) { setFeedback((error as Error).message); }
+  }
+
+  async function startTeam(team: HostTeam) {
+    setFeedback('');
+    try {
+      await hostAction('/api/host/start', { teamId: team.id });
+      setFeedback(`${team.label} started.`);
+    } catch (error) { setFeedback((error as Error).message); }
+  }
+
+  async function signOut() {
+    setFeedback('');
+    try {
+      await hostAction('/api/host/logout', {});
+      intakeDrafts.clear();
+      setSnapshot(null);
+      setIssuedCode(null);
+      navigate({ tab: 'teams', teamId: null, roundId: null });
+      setTeamQuery(''); setTeamTier('all'); setTeamStatus('all'); setLeaderboardTier('all'); setLeaderboardQuery(''); setLeaderboardSort('rank'); setFeedback('');
+    } catch (error) { setFeedback((error as Error).message); }
+  }
+
+  const teams = snapshot?.teams ?? [];
+  const eventMode = snapshot?.demo === false;
+  const fixedTier = teams.some(team => team.fixedTier);
+  const selected = teams.find(team => team.id === teamId);
+  const serverTime = snapshot?.event?.serverTime;
+  const groups = groupHostTeams(teams, teamQuery, teamTier, serverTime);
   const filters = { query: teamQuery, tier: teamTier, eventMode, onQuery: setTeamQuery, onTier: setTeamTier };
-  const operations = eventMode && teams && <section className="card host-operations">
-    <h2>Event operations</h2>
-    {completion && <p>{completion.completed} of {completion.teams} teams submitted Rounds 1–4
-      {completion.teams > 0 && ` · ${(100 * completion.completed / completion.teams).toFixed(1)}% · Target 80%`}</p>}
-    <p><a href="/api/host/export" download="event-results.json">Download private JSON export</a></p>
-    {feedback && <p role="status">{feedback}</p>}
-    {['fallback', 'penalty'].map(kind => <details key={kind}>
-      <summary>{kind === 'fallback' ? 'Fallback intake' : 'Record penalty'}</summary>
-      <form onSubmit={e => void intake(e, `/api/host/${kind}`)}>
-        <label>Team<select name="teamId" required>{teams.map(team => <option key={team.id} value={team.id}>{team.label} (Tier {team.tier})</option>)}</select></label>
-        <label>Round<select name="roundId">{[1, 2, 3, 4, 5].map(n => <option key={n} value={`r${n}`}>Round {n}</option>)}</select></label>
-        <label>Reason<textarea name="reason" required maxLength={2000} /></label>
-        {kind === 'penalty' ? <label>Penalty points<input type="number" name="amount" min="0.01" step="any" required /></label> : <>
-          <label>Unique request ID<input name="requestId" required maxLength={100} /></label>
-          <label>Verified receipt UTC (e.g. 2026-12-19T07:11:00Z)<input name="receivedAt" /></label>
-          <label><input type="checkbox" name="verified" /> I verified the receipt time and eligibility</label>
-          <label><input type="checkbox" name="eligible" /> Staff confirms eligibility when receipt time is unverified</label>
-          <label>Submission JSON (report and files, or report and findings)<textarea name="payload" required placeholder={'{"report":{},"files":{"html":"","css":"","js":""}}'} /></label>
-        </>}
-        <button type="submit">Record {kind}</button>
-      </form>
-    </details>)}
-  </section>;
+  const event = snapshot?.event;
+  const nextRound = event?.rounds.find(round => round.opensAt > event.serverTime);
+  const locked = event && event.serverTime >= event.locksAt;
+  const standings = snapshot?.standings ?? [];
+  const practice: PracticeResult[] = eventMode ? [] : teams.map(team => ({
+    label: team.label, tier: team.tier, result: team.latestSubmission,
+  }));
+  const leaderboardTeams = [...standings, ...practice].filter(team =>
+    (leaderboardTier === 'all' || String(team.tier) === leaderboardTier) && team.label.toLowerCase().includes(leaderboardQuery.trim().toLowerCase()));
+
   return <><Header view="host" /><main className="festive host-scene">
-    <WorkshopBackdrop />
-      <div className="page host">
-      <div className="section-head page-heading">
-        <div><h1>Facilitator desk</h1><p>Team readiness, submissions, and event operations</p></div>
-        {teams && <div className="host-header-actions">
-          {tab === 'manage' && <a className="button-link secondary host-setup-link" href="#team-setup">Team setup</a>}
-          <a className="button-link secondary" href="/projection">Open projection <span aria-hidden="true">↗</span></a>
-        </div>}
-      </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      {checkingSession ? <p className="card login" role="status">Loading facilitator desk…</p> : !teams ? <form className="card login" onSubmit={login}>
-        <h2>Facilitator sign in</h2>
-        <label>Host secret<input type="password" value={secret} onChange={e => setSecret(e.target.value)} required autoComplete="current-password" /></label>
-        <button type="submit">Sign in</button>
+    <div className="page host" data-signed-in={Boolean(snapshot)}>
+      {snapshot && <header className="host-overview">
+        <div className="host-masthead">
+          <div><h1>Facilitator desk</h1><span className="host-mode">{eventMode ? 'Live workshop' : 'Practice'}</span></div>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void signOut()}>Sign out</button>
+        </div>
+        <dl className="host-status-line" data-stale={Boolean(warning)}>
+          {event && <div><dt>Server time</dt><dd>{hostTime.format(new Date(event.serverTime))} PHT</dd></div>}
+          {event && <div><dt>{locked ? 'Submissions locked' : nextRound ? `Round ${nextRound.id.slice(1)} opens` : 'Submissions close'}</dt>
+            <dd>{hostTime.format(new Date(locked || !nextRound ? event.locksAt : nextRound.opensAt))} PHT</dd></div>}
+          <div><dt>{warning ? 'Last successful refresh' : 'Last refreshed'}</dt>
+            <dd>{updatedAt ? `${hostTime.format(updatedAt)} PHT` : 'Waiting'}</dd></div>
+        </dl>
+      </header>}
+      {warning && <p className="error" role="alert">{warning}</p>}
+      {snapshot && feedback && <p className="notice" role="status">{feedback}</p>}
+      {checkingSession ? <p className="card login" role="status">Loading facilitator desk…</p> : !snapshot ? <form className="card login" onSubmit={login}>
+        <h1>Facilitator sign in</h1>
+        <label>Facilitator key<input type="password" value={secret} onChange={e => setSecret(e.target.value)} required autoComplete="current-password" /></label>
+        {feedback && <p className="error" role="alert">{feedback}</p>}
+        <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
       </form> : <>
         <div className="module-nav">
           <div className="module-tabs host-tabs" ref={tabList} role="tablist" aria-label="Facilitator views" onKeyDown={navigateTabs}>
@@ -322,36 +330,60 @@ function Host() {
               onClick={() => selectTab(item.id)}>{item.label}</button>)}
           </div>
         </div>
-        <section id="host-panel-manage" role="tabpanel" aria-labelledby="host-tab-manage" hidden={tab !== 'manage'}>
-          <div className="host-layout">
-            <HostTeams groups={groups} total={teams.length} filters={filters} expanded={expandedTeam} setExpanded={setExpandedTeam}
-              action={hostAction} issuedCode={issuedCode} />
-            <aside className="host-tools" aria-label="Facilitator tools">
-              <section className="card host-setup" id="team-setup" aria-labelledby="host-setup-title">
-                <h2 id="host-setup-title">Create a team</h2>
-                <form className="team-create" onSubmit={event => {
-                  event.preventDefault();
-                  void hostAction('/api/host/teams', { label, tier }, { label: label.trim() });
-                }}>
-                  <label>New team label<input value={label} onChange={e => setLabel(e.target.value)} maxLength={80} required /></label>
-                  <label>Tier<select value={tier} onChange={e => setTier(Number(e.target.value))}>
-                    {eventMode && <option value={1}>Tier 1</option>}<option value={2}>Tier 2</option>{eventMode && <option value={3}>Tier 3</option>}
-                  </select></label>
-                  <button type="submit">Create team</button>
-                </form>
-                {issuedCode && !issuedCode.teamId && <TeamCodeNotice issued={issuedCode} />}
-              </section>
-              {operations}
-            </aside>
+        <section id="host-panel-teams" role="tabpanel" aria-labelledby="host-tab-teams" hidden={tab !== 'teams'}>
+          <div className="host-layout" data-team-open={Boolean(selected)}>
+            <div className="host-directory">
+              <HostTeamList groups={groups} filters={filters} selectedId={selected?.id} onSelect={manageTeam}
+                status={teamStatus} onStatus={setTeamStatus} onStart={team => void startTeam(team)} busy={busy}>
+                <section className="host-setup" aria-labelledby="host-create-team-title">
+                  <h3 id="host-create-team-title">Create a team</h3>
+                  <form className="team-create" onSubmit={createTeam}>
+                    <label>Team name<input name="label" maxLength={80} required placeholder="e.g. Team Orbit" /></label>
+                    <fieldset className="host-toggle"><legend className="host-small">Tier</legend>
+                      {fixedTier ? <button type="button" className="secondary" aria-pressed="true" disabled>Tier 2 · fixed for pilot</button> : [1, 2, 3].map(tier => <button key={tier} type="button" className="secondary" aria-pressed={createTier === tier}
+                        onClick={() => setCreateTier(tier)}>Tier {tier}</button>)}
+                    </fieldset>
+                    <button type="submit" disabled={busy}>{busy ? 'Working…' : 'Create team'}</button>
+                  </form>
+                </section>
+              </HostTeamList>
+            </div>
+            {selected ? <HostTeamDetail key={selected.id} team={selected} roundId={roundId} busy={busy} active={tab === 'teams'}
+              issuedCode={issuedCode?.teamId === selected.id ? issuedCode.code : undefined} readCode={readTeamCode}
+              readAttempts={readAttempts} readSubmission={readSubmission} teams={teams} action={hostAction} onBack={closeTeam} onRound={id => navigate({ tab: 'teams', teamId, roundId: id })} drafts={intakeDrafts} />
+              : <div className="card host-detail-empty"><h2>{teamId ? 'Team unavailable' : 'Team details'}</h2>
+                <p>{teamId ? 'This team is unavailable in the current session.' : 'Select a team to manage its roster, driver, and submissions.'}</p></div>}
           </div>
         </section>
         <section id="host-panel-monitor" role="tabpanel" aria-labelledby="host-tab-monitor" hidden={tab !== 'monitor'}>
-          <HostMonitor groups={groups} filters={filters} updatedAt={updatedAt} onManage={manageTeam} />
+          <HostMonitor groups={groups} filters={filters} onManage={manageTeam} onStart={team => void startTeam(team)} busy={busy} totals={teams} event={event} />
+        </section>
+        <section id="host-panel-operations" role="tabpanel" aria-labelledby="host-tab-operations" hidden={tab !== 'operations'}>
+          <HostOperations snapshot={snapshot} stale={Boolean(warning)} busy={busy} action={hostAction} onManage={manageTeam} readAudit={readAudit} />
+        </section>
+        <section id="host-panel-leaderboards" role="tabpanel" aria-labelledby="host-tab-leaderboards" hidden={tab !== 'leaderboards'}>
+          <div className="host-leaderboard-heading">
+            <h2>Leaderboards</h2>
+            <div className="host-control-actions host-leaderboard-controls">
+              <fieldset className="host-toggle"><legend className="workspace-sr-only">Filter leaderboard by tier</legend>
+                {['all', '1', '2', '3'].map(value => <button key={value} type="button" className="secondary" aria-pressed={leaderboardTier === value}
+                  onClick={() => setLeaderboardTier(value)}>{value === 'all' ? 'All tiers' : `Tier ${value}`}</button>)}
+              </fieldset>
+              <label>Search teams<input type="search" value={leaderboardQuery} onChange={event => setLeaderboardQuery(event.target.value)} placeholder="Team name" /></label>
+              <label>Sort by<select value={leaderboardSort} onChange={event => setLeaderboardSort(event.target.value as LeaderboardSort)}>
+                <option value="rank">Official rank</option><option value="points">Points</option><option value="team">Team name</option>
+              </select></label>
+              <a className="button-link secondary" href="/projection">Open projection</a>
+            </div>
+          </div>
+          <LeaderboardResults teams={leaderboardTeams} sort={leaderboardSort} />
         </section>
       </>}
     </div>
   </main></>;
 }
+
+
 function ParticipantApp() {
   const [state, setState] = useState<TeamState | EventState | null>(null); const [loading, setLoading] = useState(true); const [error, setError] = useState('');
   const [draft, setDraft] = useState<LocalDraft>({ code: '', baseVersion: 0, dirty: false }); const draftRef = useRef(draft); draftRef.current = draft;
@@ -400,7 +432,7 @@ function ParticipantApp() {
   async function save() {
     await mutate(async () => {
       const sent = draftRef.current;
-      const next = await api<TeamState>('/api/draft', { ...(sent.files ? { files: sent.files } : { code: sent.code }), expectedVersion: sent.baseVersion });
+      const next = await api<TeamState>('/api/draft', { ...(sent.files ? { files: sent.files } : { code: sent.code }), expectedTeamTier: state?.team.tier, expectedVersion: sent.baseVersion });
       setState(next);
       setDraft(current => current.code === sent.code && JSON.stringify(current.files) === JSON.stringify(sent.files)
         ? reconcileDraft({ ...current, dirty: false }, next.draft)
@@ -415,22 +447,24 @@ function ParticipantApp() {
       const submission = { roundId: 'r1', report, ...submissionSnapshot(state, draftRef.current) };
       const payload = JSON.stringify(submission);
       requestRef.current = requestForPayload(requestRef.current, payload, () => crypto.randomUUID());
-      const result = await api<Submission>('/api/submit', { ...submission, requestId: requestRef.current.key });
+      const result = await api<Submission>('/api/submit', { ...submission, expectedTeamTier: state?.team.tier, requestId: requestRef.current.key });
       setNotice(`Case Report recorded ${when(result.submittedAt)}.`);
       requestRef.current = null;
     }, true);
   }
   const driver = state?.driverId === state?.me.id;
+  const banner = <div role="status" aria-live="polite">{state?.announcement && <p className="notice participant-announcement">{state.announcement.message}</p>}{state?.tierAnnouncement && <p className="notice participant-announcement">{state.tierAnnouncement.message}</p>}</div>;
   if (!state) return <><Header view="join" /><JoinScreen busy={busy} error={error} loading={loading} onJoin={join} /></>;
-  if (!state.team.started) return <><Header view="join" /><TeamLobby state={state} busy={busy} error={error} notice={notice}
+  if (!state.team.started) return <><Header view="join" />{banner}<TeamLobby state={state} busy={busy} error={error} notice={notice}
     onReady={() => void action('/api/ready', { ready: !state.me.ready })}
+    onStart={() => void action('/api/lobby/start', state.demo ? {} : { expectedTeamId: state.team.id })}
     onProfile={profile => void action('/api/lobby/profile', profile)}
     onReaction={reaction => void action('/api/lobby/reaction', { reaction })} /></>;
   if (!state.demo) return <><Header /><EventWorkspace initial={state} api={api} onRejoin={() => {
     setState(null); setError(''); setNotice('');
   }} /></>;
   const driverName = state.members.find(member => member.id === state.driverId)?.name ?? 'Unknown';
-  return <><Header /><WorkspaceFrame>
+  return <><Header />{banner}<WorkspaceFrame>
     <div className="section-head page-heading">
       <div><h1>Round 1 workspace</h1><p>{state.team.label} · Tier {state.team.tier}</p></div>
       <span className="pill">Driver: {driverName}{driver ? ' (you)' : ''}</span>
@@ -474,38 +508,29 @@ function ParticipantApp() {
 }
 
 function Projection() {
-  type PracticeResult = { label: string; tier: number; result: { status: string; score?: number } | null };
-  const [teams, setTeams] = useState<(LeaderboardEntry | PracticeResult)[] | null>(null);
+  const [projection, setProjection] = useState<{ eventMode?: boolean; publishedAt?: string | null; publishedStandings?: PublicResult[]; teams: PublicResult[] } | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => { const refresh = () => { void api<{ teams: typeof teams }>('/api/host/projection').then(data => { setTeams(data.teams); setError(''); }).catch(() => setError('Facilitator sign in required or connection unavailable.')); }; refresh(); const timer = setInterval(refresh, 3000); return () => clearInterval(timer); }, []);
-  const ranked = teams?.filter(team => 'rank' in team) ?? [];
-  const tiers = [...new Set(ranked.map(team => team.tier))];
-  const practice = teams?.filter(team => 'result' in team) ?? [];
+  useEffect(() => { const refresh = () => { void api<{ eventMode?: boolean; publishedAt?: string | null; publishedStandings?: PublicResult[]; teams: PublicResult[] }>('/api/host/projection').then(data => { setProjection(data); setError(''); }).catch(err => {
+    if (err instanceof ApiError && err.status === 401) setProjection(null);
+    setError('Facilitator sign in required or connection unavailable.');
+  }); }; refresh(); const timer = setInterval(refresh, 3000); return () => clearInterval(timer); }, []);
   return <><Header /><main className="festive projection-scene">
     <WorkshopBackdrop />
     <div className="page projection">
-    <div className="projection-heading"><h1>Team results</h1></div>
+    <div className="projection-heading">
+      <h1>Team results</h1>
+      <button className="secondary" type="button" onClick={() => {
+        if (window.history.length > 1) window.history.back();
+        else window.location.assign('/host');
+      }}>Return</button>
+    </div>
     {error && <p className="error" role="alert">{error} <a href="/host">Facilitator sign in</a></p>}
-    {!teams && !error && <p role="status">Loading team results…</p>}
-    {teams?.length === 0 && <p className="card">No teams to display yet.</p>}
-    {tiers.length > 0 && <div className="projection-grid">
-      {tiers.map(tier => <section className="card projection-tier" key={tier} aria-labelledby={`projection-tier-${tier}`}>
-        <h2 id={`projection-tier-${tier}`}>Tier {tier}</h2>
-        <LeaderboardTable teams={ranked.filter(team => team.tier === tier)} label={`Tier ${tier} standings`} showProgress />
-      </section>)}
-    </div>}
-    {practice.length > 0 && <section className="card results-panel" aria-label="Practice team results">
-      <table className="results leaderboard-table">
-        <thead><tr><th scope="col">Team</th><th scope="col">Tier</th><th scope="col">Submission</th></tr></thead>
-        <tbody>{practice.map((team, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Projection hides team IDs and display labels can repeat.
-          <tr key={`${team.tier}-${team.label}-${index}`}>
-            <th scope="row">{team.label}</th><td>{team.tier}</td>
-            <td>{team.result ? <>{team.result.status}{team.result.score !== undefined && ` · ${pointFormat.format(team.result.score)} points`}</> : 'No submission recorded'}</td>
-          </tr>
-        ))}</tbody>
-      </table>
-    </section>}
+    {!projection && !error && <p role="status">Loading team results…</p>}
+    {projection?.eventMode && projection.publishedStandings === undefined && <p className="card" role="status">Official results are waiting for facilitator review and publication.</p>}
+    {projection && (projection.eventMode ? projection.publishedStandings !== undefined : true) && <>
+      {projection.eventMode && projection.publishedAt && <p>Published <time dateTime={projection.publishedAt}>{hostTime.format(new Date(projection.publishedAt))} PHT</time></p>}
+      <LeaderboardResults teams={projection.eventMode ? projection.publishedStandings ?? [] : projection.teams} />
+    </>}
     </div>
   </main></>;
 }

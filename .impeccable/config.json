@@ -22,6 +22,12 @@
         ],
         "createdAt": "2026-12-02T16:01:56.656Z",
         "reason": "planted Tier 1 workshop bug: t1-r3-b3"
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-03T18:39:08.285Z",
+        "reason": "DESIGN.md line 3: matches START homepage brand body type; pre-existing since commit e9a2a1a"
       }
     ]
   }

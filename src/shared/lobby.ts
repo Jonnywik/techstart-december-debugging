@@ -16,4 +16,5 @@ export function isLobbyReaction(value: unknown): value is LobbyReaction {
 }
 
 export const NICKNAME_LIMIT = 24;
+export const DRIVER_START_MINIMUM = 4;
 export const REACTION_DURATION = 10_000;

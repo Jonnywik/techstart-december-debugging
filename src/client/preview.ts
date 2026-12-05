@@ -6,13 +6,25 @@ export type PreviewElement = { type: 'preview-element'; html: string; styles: st
 export type PreviewLog = { type: 'preview-log'; level: LogLevel; text: string };
 export type PreviewSize = { type: 'preview-size'; height: number };
 
-// The grader's viewport. The preview always lays out against it and is only scaled to fit.
+// The grader's viewport. Preview zoom scales the rendered frame without changing its layout width.
 export const previewWidth = 1024;
 export const previewHeight = 768;
+const minZoom = 25;
+const maxZoom = 200;
+const zoomLevels = [minZoom, 50, 75, 100, 125, 150, maxZoom];
 
 export function previewScale(paneWidth: number, paneHeight: number, contentHeight: number): number {
-  // Below 0.35 text is unreadable, so the pane scrolls instead.
-  return Math.max(0.35, Math.min(1, paneWidth / previewWidth, paneHeight / contentHeight));
+  return Math.min(1, paneWidth / previewWidth, paneHeight / contentHeight);
+}
+
+export function stepPreviewZoom(percent: number, direction: 'in' | 'out'): number | undefined {
+  return direction === 'in' ? zoomLevels.find(level => level > percent) : zoomLevels.filter(level => level < percent).at(-1);
+}
+
+export function parsePreviewZoom(input: string): number | undefined {
+  const percent = Number(input);
+  if (!input.trim() || !Number.isFinite(percent)) return undefined;
+  return Math.max(minZoom, Math.min(maxZoom, percent));
 }
 
 export function readPreviewMessage({ source, origin, data }: Pick<MessageEvent, 'source' | 'origin' | 'data'>, frame: Window | null): PreviewElement | PreviewLog | PreviewSize | null {

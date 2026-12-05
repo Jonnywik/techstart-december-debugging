@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { EventState, TeamState } from '../shared/event';
-import { isLobbyReaction, LOBBY_AVATARS, LOBBY_REACTIONS, NICKNAME_LIMIT, type LobbyAvatar, type LobbyReaction } from '../shared/lobby';
+import { DRIVER_START_MINIMUM, isLobbyReaction, LOBBY_AVATARS, LOBBY_REACTIONS, NICKNAME_LIMIT, type LobbyAvatar, type LobbyReaction } from '../shared/lobby';
 import detective from './media/winter-detective.webp';
 import architect from './media/bug-architect.webp';
 import designer from './media/bug-designer.webp';
@@ -72,12 +72,13 @@ export function JoinScreen({ busy, error, loading, onJoin }: {
   </main>;
 }
 
-export function TeamLobby({ state, busy, error, notice, onReady, onProfile, onReaction }: {
+export function TeamLobby({ state, busy, error, notice, onReady, onStart, onProfile, onReaction }: {
   state: TeamState | EventState;
   busy: boolean;
   error: string;
   notice: string;
   onReady: () => void;
+  onStart: () => void;
   onProfile: (profile: { nickname: string; avatar: LobbyAvatar }) => void;
   onReaction: (reaction: LobbyReaction) => void;
 }) {
@@ -86,8 +87,8 @@ export function TeamLobby({ state, busy, error, notice, onReady, onProfile, onRe
   const selected = avatars[avatar];
   const changed = nickname.trim() !== (state.me.nickname ?? '') || avatar !== (state.me.avatar ?? 'debugger');
   const readyCount = state.members.filter(member => member.ready).length;
-  const readySteps = ['first', 'second', 'third'];
-  const readyThreshold = readySteps.length;
+  const driver = state.me.id === state.driverId;
+  const canStart = readyCount >= DRIVER_START_MINIMUM && readyCount === state.members.length;
   return <main className="festive lobby-scene">
     <WorkshopBackdrop />
     <div className="page lobby-page">
@@ -97,20 +98,23 @@ export function TeamLobby({ state, busy, error, notice, onReady, onProfile, onRe
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {notice && <p className="notice" role="status">{notice}</p>}
-      <section className="lobby-readiness" aria-labelledby="readiness-title" data-can-start={readyCount >= readyThreshold}>
+      <section className="lobby-readiness" aria-labelledby="readiness-title" data-can-start={canStart}>
         <div className="readiness-copy">
-          <h2 id="readiness-title">Waiting for the facilitator</h2>
-          <p>{readyCount >= readyThreshold
-            ? 'Your team is ready to start.'
-            : `The facilitator can start once ${readyThreshold} teammates are ready.`}</p>
+          <h2 id="readiness-title">{canStart ? 'Ready to start' : 'Getting ready'}</h2>
+          <p>{canStart
+            ? driver ? 'Starting opens the activity for everyone.' : 'Waiting for your driver to start the activity.'
+            : `Your driver can start once at least ${DRIVER_START_MINIMUM} members have joined and everyone is ready.`}</p>
         </div>
         <div className="readiness-progress">
           <p className="ready-count" role="status">{readyCount} of {state.members.length} ready</p>
           <div className="ready-meter" aria-hidden="true">
-            {readySteps.map((step, index) => <span key={step} data-ready={index < readyCount} />)}
+            {state.members.map((member, index) => <span key={member.id} data-ready={index < readyCount} />)}
           </div>
         </div>
-        <button type="button" className={state.me.ready ? 'secondary' : undefined} disabled={busy} onClick={onReady}>{state.me.ready ? 'Mark not ready' : 'I’m ready'}</button>
+        <div className="readiness-actions">
+          {canStart && driver && <button type="button" disabled={busy} onClick={onStart}>Start activity</button>}
+          <button type="button" className={state.me.ready ? 'secondary' : undefined} disabled={busy} onClick={onReady}>{state.me.ready ? 'Mark not ready' : 'I’m ready'}</button>
+        </div>
       </section>
       <div className="lobby-layout">
         <section className="card lobby-profile">

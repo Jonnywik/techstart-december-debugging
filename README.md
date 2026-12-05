@@ -27,7 +27,20 @@ Build the app and Docker grader as above. Use the organizer's private keys for a
 
 Use `/host` to create teams, start a team with three ready members, record eligible fallback work or penalties, and export private results. Use `/projection` from the signed-in facilitator session to show the per-tier leaderboard. The standard `npm test` suite runs without organizer files. Set `TRUSTED_RUNNER_TEST=1` for the private exercise and Docker grading checks.
 
+New grades include per-bug verdicts in the facilitator's round details and private export. After correcting an organizer check, restart the event process to load the updated pack. In Event controls, regrade the affected tier and round. Regrading uses each team's selected submission and its original timestamp.
+
+Rebuild the Docker grader after updating the worker. The opt-in To-Do grading matrix also requires the organizer's `private/tier3/r2-techstart-todo/grading-fixtures.json`. This file is only needed for testing.
+
 Run `node tools/rehearse-event.mjs --smoke` for 12 sessions or `node tools/rehearse-event.mjs` for 250. The rehearsal uses a temporary SQLite database, loopback HTTP, and real Docker grading. It reports grading and restart results and exits nonzero when a provisional target fails.
+
+### Facilitator recovery rehearsal
+
+Download the [offline intake worksheet](public/facilitator-offline-intake.txt) before opening the event. Agree on a staff-controlled backup channel independent of the site. The event lead declares fallback and confirms time evidence or accuracy-only eligibility. The scheduled cutoff and speed windows still apply.
+
+1. Have one team submit, then disconnect it before it sees the response. Use the team's submission history to confirm what the server accepted.
+2. Disconnect a driver after saving. Use the round details to check the saved version, assign another driver, and compare the draft when the team reconnects.
+3. Declare a rehearsal outage near cutoff, collect one backup submission, and enter it through Fallback intake on recovery. Confirm the selected receipt and resolve the incident.
+4. Reverse an erroneous rehearsal penalty with a reason. After cutoff, review pending and failed grades, publish a standings snapshot, then open the projection and verify it shows the reviewed results.
 
 ## Hosted event
 

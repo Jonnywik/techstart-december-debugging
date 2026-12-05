@@ -13,8 +13,9 @@ test('guided rounds require a valid checks sidecar', async () => {
     const folder = 'tier1/r4-iskolib';
     await mkdir(join('content', folder), { recursive: true });
     await mkdir(join('private', folder), { recursive: true });
-    const bugs = [1, 2, 3].map(i => ({ id: `b${i}`, targetId: 'target', symptom: 'symptom', clue: ['clue'] }));
-    await writeFile(join('content', folder, 'round.json'), JSON.stringify({ id: 't1-r4', tier: 1, round: 4, mode: 'guided', bugCount: 3, app: 'test', brief: 'test', targets: [{ id: 'target', label: 'test', selector: 'p' }], symptoms: ['symptom'] }));
+    const symptoms = ['overlap', 'clipped', 'wrong-color'];
+    const bugs = symptoms.map((symptom, index) => ({ id: `b${index + 1}`, targetId: 'target', symptom, clue: ['clue'] }));
+    await writeFile(join('content', folder, 'round.json'), JSON.stringify({ id: 't1-r4', tier: 1, round: 4, mode: 'guided', bugCount: 3, app: 'test', brief: 'test', targets: [{ id: 'target', label: 'test', selector: 'p' }], symptoms }));
     await writeFile(join('private', folder, 'key.json'), JSON.stringify({ id: 't1-r4', bugs }));
     for (const file of ['index.html', 'style.css', 'script.js']) await writeFile(join('content', folder, file), '');
     await assert.rejects(loadRound(1, 'r4', 'unused'), /guided checks.*tier1\/r4-iskolib/i);

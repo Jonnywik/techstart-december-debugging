@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { CodeFiles } from '../shared/event';
-import { previewDocument, previewHeight, previewScale, previewWidth, readPreviewMessage, type PreviewElement, type PreviewLog } from './preview';
+import { parsePreviewZoom, previewDocument, previewHeight, previewScale, previewWidth, readPreviewMessage, stepPreviewZoom, type PreviewElement, type PreviewLog } from './preview';
 
 const tabs = [
   { id: 'editor', name: 'Editor' },
@@ -23,10 +23,20 @@ export function WorkspaceModules({ files, editor, findings, report }: {
   const [element, setElement] = useState<PreviewElement | null>(null);
   const tabList = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const pane = useRef<HTMLDivElement>(null);
+  const pane = useRef<HTMLElement>(null);
+  const previewCard = useRef<HTMLDivElement>(null);
   const [paneSize, setPaneSize] = useState({ width: previewWidth, height: previewHeight });
   const [contentHeight, setContentHeight] = useState(previewHeight);
-  const scale = previewScale(paneSize.width, paneSize.height, contentHeight);
+  const [zoom, setZoom] = useState<number | 'fit'>('fit');
+  const [zoomInput, setZoomInput] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [expandError, setExpandError] = useState('');
+  const fit = previewScale(paneSize.width, paneSize.height, contentHeight);
+  const scale = zoom === 'fit' ? fit : zoom / 100;
+  const percent = zoom === 'fit' ? Math.round(fit * 100) : zoom;
+  const enteredZoom = zoomInput === null ? undefined : parsePreviewZoom(zoomInput);
+  const zoomIn = stepPreviewZoom(enteredZoom ?? percent, 'in');
+  const zoomOut = stepPreviewZoom(enteredZoom ?? percent, 'out');
   const errors = logs.filter(entry => entry.level === 'error').length;
   const consoleStatus = !preview ? 'Ready' : !loaded ? 'Running…' : errors
     ? `${errors} ${errors === 1 ? 'error' : 'errors'}`
@@ -54,7 +64,24 @@ export function WorkspaceModules({ files, editor, findings, report }: {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const syncExpanded = () => setExpanded(document.fullscreenElement === previewCard.current);
+    document.addEventListener('fullscreenchange', syncExpanded);
+    return () => document.removeEventListener('fullscreenchange', syncExpanded);
+  }, []);
+
+  async function toggleExpanded() {
+    setExpandError('');
+    try {
+      if (document.fullscreenElement === previewCard.current) await document.exitFullscreen();
+      else await previewCard.current?.requestFullscreen();
+    } catch {
+      setExpandError('Could not change the preview size.');
+    }
+  }
+
   function selectTab(next: Tab) {
+    if (next !== 'preview' && expanded) void toggleExpanded();
     setTab(next);
     tabList.current?.querySelector<HTMLButtonElement>(`#module-tab-${next}`)?.focus();
   }
@@ -74,6 +101,7 @@ export function WorkspaceModules({ files, editor, findings, report }: {
     setLogs([]);
     setElement(null);
     setInspecting(false);
+    setExpandError('');
   }
 
   function run() {
@@ -85,6 +113,11 @@ export function WorkspaceModules({ files, editor, findings, report }: {
   function toggleInspector() {
     frame.current?.contentWindow?.postMessage({ type: 'preview-inspect', active: !inspecting }, '*');
     setInspecting(!inspecting);
+  }
+
+  function commitZoom() {
+    if (enteredZoom !== undefined) setZoom(enteredZoom);
+    setZoomInput(null);
   }
 
   return <div className="workspace-modules">
@@ -118,12 +151,33 @@ export function WorkspaceModules({ files, editor, findings, report }: {
       </div>
     </section>
     <section id="module-panel-preview" role="tabpanel" aria-labelledby="module-tab-preview" hidden={tab !== 'preview'}>
-      <div className="card preview">
+      <div className="card preview" ref={previewCard}>
         {preview && <div className="section-head preview-toolbar">
           <h2>Preview</h2>
           <div className="actions">
+            <fieldset className="preview-zoom">
+              <legend className="workspace-sr-only">Preview zoom</legend>
+              <button type="button" className="secondary" aria-label="Zoom in" disabled={zoomIn === undefined}
+                onClick={() => { if (zoomIn !== undefined) setZoom(zoomIn); }}>+</button>
+              <div className="preview-zoom-value">
+                <input type="number" inputMode="decimal" step="any" aria-label="Zoom percentage"
+                  value={zoomInput ?? percent} onChange={event => setZoomInput(event.currentTarget.value)} onBlur={commitZoom}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') { event.preventDefault(); commitZoom(); }
+                    if (event.key === 'Escape') setZoomInput(null);
+                  }} />
+                <span aria-hidden="true">%</span>
+              </div>
+              <button type="button" className="secondary" aria-label="Zoom out" disabled={zoomOut === undefined}
+                onClick={() => { if (zoomOut !== undefined) setZoom(zoomOut); }}>−</button>
+            </fieldset>
+            <button type="button" className="secondary" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>Fit</button>
+            {document.fullscreenEnabled && <button type="button" className="secondary" onClick={() => void toggleExpanded()}>
+              {expanded ? 'Exit expanded view' : 'Expand preview'}
+            </button>}
             <button type="button" className="secondary" aria-pressed={inspecting} disabled={!loaded} onClick={toggleInspector}>Inspect</button>
             <button type="button" className="secondary" onClick={() => {
+              if (expanded) void toggleExpanded();
               clearOutput();
               setPreview(null);
               selectTab('preview');
@@ -131,9 +185,10 @@ export function WorkspaceModules({ files, editor, findings, report }: {
             <button type="button" disabled={!loaded} onClick={() => selectTab('report')}>Finish &amp; report</button>
           </div>
         </div>}
+        {expandError && <p className="notice" role="status">{expandError}</p>}
         <div className="preview-body">
           <div className="preview-canvas">
-            <div className="preview-frame" ref={pane}>
+            <section className="preview-frame" ref={pane} aria-label="App preview" tabIndex={preview ? 0 : undefined}>
               {preview
                 ? <div className="preview-fit" style={{ width: previewWidth * scale, height: contentHeight * scale }}>
                   <iframe ref={frame} key={preview.revision} title="Isolated app preview" sandbox="allow-scripts"
@@ -142,8 +197,7 @@ export function WorkspaceModules({ files, editor, findings, report }: {
                 </div>
                 : <div className="preview-empty"><p>Run the code to see what your app does.</p>
                   <button type="button" onClick={run}>Run preview</button></div>}
-            </div>
-            {preview && <p className="preview-width">Scaled to {Math.round(scale * 100)}% to fit</p>}
+            </section>
           </div>
           {(inspecting || element) && <section className="inspector-results" aria-label="Element inspector">
             {element ? <>
